@@ -28,3 +28,9 @@ down:
 .PHONY: stack
 stack:
 	bash scripts/stack.sh up
+
+.PHONY: install test-install
+install:
+	@python3 scripts/install.py
+test-install:
+	python3 -m unittest discover -s scripts -p 'test_install*.py'

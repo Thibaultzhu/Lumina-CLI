@@ -52,3 +52,9 @@
 - PASSED 迁移 005 已应用于本机 Mock 和 Live，保留开关与历史任务。控制台部署设置、按工作区同步时间、失败重试、模型示例、Swagger、OpenAPI 和签名下载共用可信地址配置。
 - PASSED 新 Compose 项目从空卷启动，复用原卷升级。独立 Mock 用户实测 60 秒周期自动刷新。Chrome 跨端口登录与动态示例验证通过。
 - NOT RUN 公网发布、外部 DNS 与真实证书、Linux Live 官方授权、真实上传、估价、生成和真实并发。见 [部署指南](DEPLOYMENT.md)。
+
+## Docker 安装向导与使用手册
+
+- PASSED 新增 make install 和 make test-install，向导复用服务端 URL 规则。回环 Mock 私有实例、双域内部 CA 的 Mock SaaS 实例实测安装和复用。增加已有配置及缺卷保护。
+- PASSED [用户手册](USER_MANUAL.md)、[部署手册](DEPLOYMENT.md)、[部署提示词](DEPLOYMENT_PROMPT.md) 已接入 README。零提交示例、备份、空库恢复验证见[报告](TEST_REPORT.md)。
+- NOT RUN 公网发布、生产 ACME、实际内网开放、已有生产反代切换及任何 Live 调用。

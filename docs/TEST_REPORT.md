@@ -123,3 +123,15 @@ Local MVP Complete。Live Integration Verified 限本机 Seedance 2.0 Mini 单�
 | PASSED | 故障复测 | 备用域名一度让本机部署被误判为远程并拒绝启动，已区分实际前端源和备用地址。首次跨端口测试早于服务就绪，修复配置后等待健康检查通过，再执行浏览器测试。 |
 | PASSED | 工具链及 Live 只读 | Ruff、TypeScript、ESLint、Vite、两种 Compose 配置与私密信息检查通过。Live /ready 返回 200，OpenAPI 0.5.0，保留原本机地址、开启状态、两条历史任务。 |
 | NOT RUN | 外部服务 | 未发布公网，未实测真实域名 TLS、跨站第三方 Cookie、Linux Live CLI、真实写入或扣费。 |
+
+## Docker 安装向导与三份手册
+
+| 结果 | 实际范围 |
+|---|---|
+| PASSED | make test-install 共 11 项，含网卡选择、NAT 分类、检测失败手填、DNS 模拟错误及重试、真实回环端口冲突、配置覆盖保护、已有代理路径、生产配置渲染、模拟证书检查失败及重跑 |
+| PASSED | bash scripts/test.sh 独立 lumina-spec 后端 81 项通过，Starlette 测试客户端产生 1 条 httpx 弃用警告。Ruff、Shell 语法通过 |
+| PASSED | Mac Docker Desktop 两个新 Mock 项目。私有本机 HTTP 与开放注册的本机双域 HTTPS。Caddy 内部 CA，仅回环端口。Docker 健康、runtime.js、health、ready、Swagger 地址和 OpenAPI servers 均通过。同名复用前后实例配置、管理员文件和 CA 根证书一致 |
+| PASSED | scripts/check-install.py 经 TLS 验证 CORS、Secure Cookie、临时 Key 范围、mock-image 动态文档、视频兼容参数校验、模拟入队与 MP4 签名读取，拒绝无签名读取并撤销临时 Key。首次对兼容 mock-video 请求动态文档得到 422，改用支持动态契约的图片模型后复测通过 |
+| PASSED | 使用手册 Python 示例直接经本机 Mock HTTP 运行。仅允许图片的临时 Key 校验 valid=true、submitted=false，音频详情返回 404，随后撤销。README 与三份手册的相对链接和 Bash 代码块做静态检查 |
+| PASSED | 部署手册备份流程在 HTTPS Mock 项目执行，检查数据库清单、实例、私有媒体与 Caddy 归档。在同一隔离 Postgres 新建空库并恢复，读到两条模拟任务。原实例同名重启通过 |
+| NOT RUN | 真实内网监听、外部出口 IP 查询、公网 DNS/端口、正式 ACME 申请或续期、现网 Nginx 改动、跨机切换、Linux Live 和浏览器全套 E2E。本轮未发起官方上传、估算或生成 |

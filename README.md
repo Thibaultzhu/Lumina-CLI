@@ -1,5 +1,15 @@
 # Lumina API Gateway
 
+## 首次安装
+
+在项目根目录执行 `make install`，按中文提示启动独立 Docker 实例，无需编辑 .env。默认仅在本机运行 Mock。已有向导实例输入同一后缀即可重跑。
+
+- [系统使用手册](docs/USER_MANUAL.md) 涵盖登录、连接、Playground、密钥、无消耗练习和管理员权限。
+- [独立部署手册](docs/DEPLOYMENT.md) 说明环境、五种入口、证书、备份及恢复。
+- [部署提示词](docs/DEPLOYMENT_PROMPT.md) 提供可复制给 AI 助手的安装及排障指令。
+
+下方固定回环链接用于 Mac 开发环境，向导部署请以安装输出为准。
+
 ## 部署与同步 · 0.5
 
 在全新目录运行 `make stack` 即可启动独立 Docker Mock 实例。终端会打印回环地址与首次管理员密码文件位置。[部署指南](docs/DEPLOYMENT.md) 包含 SaaS、私有部署、反向代理、升级和备份。默认不开公网端口。
@@ -19,7 +29,7 @@
 3. 等待个人模型目录、身份及可用额度同步完成。切换到 [API Keys](http://127.0.0.1:13001/keys)，点击 Create key，填写名称、限流和有效期，勾选模型，点击 Issue key。应用只需使用本页一次性展示的 lg_ 密钥。
 4. 访问 [Playground](http://127.0.0.1:13001/playground) 本地校验。Live 写入状态见管理员控制台，绑定不发起生成。解绑会清空本地个人连接并撤销该工作区的网关密钥。若要撤销官方 Key，请在官方页面另行操作。
 
-当前只在 Mac 本机提供服务。分发源码时务必排除 .env、.local、数据卷、密钥和备份。新机器需要自行安装官方 CLI，可以不预先授权管理员账号。远程环境使用手动绑定，部署前阅读 [安全边界](docs/SECURITY.md)。
+本机开发栈默认不对外开放。分发源码时务必排除 .env、.local、数据卷、密钥和备份。新机器需要自行安装官方 CLI，可以不预先授权管理员账号。远程环境使用手动绑定，部署前阅读 [安全边界](docs/SECURITY.md)。
 
 在 Mac 上运行视频、图片、音频异步网关。默认使用 MockProvider。Live 通过官方 CLI 定期同步，默认只读。当前账号 45 个目录条目，见[覆盖矩阵](docs/MODEL_COVERAGE.md)和[动态 API](docs/API_CONTRACT.md)。历史仅 Seedance 2.0 Mini 两条视频经过真实生成验收。
 
