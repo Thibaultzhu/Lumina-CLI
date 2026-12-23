@@ -1,0 +1,128 @@
+.schema-box {
+  scroll-margin-top: 84px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.schema-nav,
+.schema-nav [role="group"],
+.schema-note,
+.schema-box label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.schema-nav,
+.schema-note {
+  justify-content: space-between;
+  margin: 14px 0;
+}
+.schema-nav [role="group"] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 3px;
+}
+.schema-nav button {
+  padding: 6px 12px;
+  min-height: 34px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--dim);
+  font-size: 13px;
+}
+.schema-nav button[aria-pressed="true"] {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.schema-box label {
+  margin: 0;
+  max-width: 100%;
+  color: var(--dim);
+}
+.schema-box label select {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+}
+.schema-param {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.schema-param strong.mono {
+  display: inline;
+  color: var(--text);
+  font-size: 13px;
+}
+.schema-param span {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-left: 6px;
+  background: var(--bg);
+  color: var(--dim);
+}
+.schema-param span.schema-required {
+  background: var(--soft);
+  color: var(--accent);
+}
+.schema-param :is(textarea, input, select) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.schema-box small {
+  display: block;
+  line-height: 1.65;
+  color: var(--dim);
+  font-size: 13px;
+}
+.schema-param small {
+  margin-top: 3px;
+}
+.schema-box .schema-warning {
+  color: var(--red);
+}
+.schema-box .code {
+  max-height: 580px;
+  overflow: auto;
+}
+.schema-box .code button {
+  position: sticky;
+  top: 0;
+}
+.schema-note button {
+  font-size: 13px;
+}
+@media (max-width: 850px) {
+  .schema-param {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .schema-nav button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .schema-nav [role="group"] {
+    width: 100%;
+  }
+  .schema-nav button {
+    flex: 1 1 auto;
+  }
+  .schema-box label select {
+    width: 100%;
+  }
+  .schema-box label {
+    display: block;
+    width: 100%;
+  }
+}

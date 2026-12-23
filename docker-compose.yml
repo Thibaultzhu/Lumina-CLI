@@ -1,0 +1,98 @@
+name: lumina-linux
+x-app: &app
+  build:
+    context: .
+    target: ${STACK_MODE:-mock}
+  env_file: [.env]
+  environment:
+    MODE: ${STACK_MODE:-mock}
+    WEB_PORT: ${WEB_PORT}
+    API_PORT: ${API_PORT}
+    DB_HOST: postgres
+    PG_PORT: 5432
+    CACHE_HOST: redis
+    REDIS_PORT: 6379
+    ACTIVE_LIMIT: ${STACK_ACTIVE_LIMIT:-1}
+    CLI_LIMIT: 1
+    RESULT_HOSTS: ${RESULT_HOSTS:-lumi-api.console.byteplus.com}
+  volumes:
+    - media:/gateway/.local
+    - credentials:/opt/cli/.byteartist-cli/credentials
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  logging:
+    options: {max-size: "10m", max-file: "3"}
+x-api: &api
+  <<: *app
+  command: ["api"]
+  ports: ["127.0.0.1:${API_PORT}:8000"]
+  networks:
+    default:
+      aliases: [gateway]
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD","curl","-fsS","http://127.0.0.1:8000/health"]
+    interval: 5s
+    retries: 30
+x-worker: &worker
+  <<: *app
+  profiles: [mock,lumina]
+  depends_on:
+    api-mock: {condition: service_healthy, required: false}
+    api-lumina: {condition: service_healthy, required: false}
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lumina
+      POSTGRES_DB: lumina
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?run setup}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","lumina"]
+      interval: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run setup}
+    command: [sh,-ec,'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    volumes: [cache:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      retries: 15
+  api-mock:
+    <<: *api
+    profiles: [mock]
+  api-lumina:
+    <<: *api
+    profiles: [lumina]
+  dispatch:
+    <<: *worker
+    command: [dispatch]
+  submit:
+    <<: *worker
+    command: [submit]
+  poll:
+    <<: *worker
+    command: [poll]
+  asset:
+    <<: *worker
+    command: [asset]
+  web:
+    build: {context: .,target: web}
+    profiles: [mock,lumina]
+    ports: ["127.0.0.1:${WEB_PORT}:8080"]
+    depends_on:
+      api-mock: {condition: service_healthy, required: false}
+      api-lumina: {condition: service_healthy, required: false}
+    restart: unless-stopped
+volumes:
+  pgdata:
+  cache:
+  media:
+  credentials:

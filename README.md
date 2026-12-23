@@ -1,0 +1,63 @@
+# Lumina API Gateway
+
+## 写入与权限 · 0.4
+
+[Live 管理员控制台](http://127.0.0.1:13001/control) 支持在线开关、用户和渠道授权、模型白名单、密钥权限及有效期、日月额度和并发。开关由数据库持久化。详见[操作和升级说明](docs/WRITE_CONTROL.md)。
+
+## 个人工作区 · 0.3
+
+在 [Live 登录页](http://127.0.0.1:13001/) 选择「创建个人账号」。注册后自动打开 [Lumina 账号](http://127.0.0.1:13001/connection)。每位客户应注册独立账号，避免共享管理员账号。
+
+1. 在运行网关的 Mac 上点击「一键连接 Lumina」，在官方浏览器页面核对并授权自己的账号。密钥由官方提供，平台不能静默代签。
+2. 也可在输入框上方点击「获取 Lumina API Key」，在官方页面登录、创建或复制 Key。回到网关粘贴至密码框，点击「验证并绑定」。
+3. 等待个人模型目录、身份及可用额度同步完成。切换到 [API Keys](http://127.0.0.1:13001/keys)，点击 Create key，填写名称、限流和有效期，勾选模型，点击 Issue key。应用只需使用本页一次性展示的 lg_ 密钥。
+4. 访问 [Playground](http://127.0.0.1:13001/playground) 本地校验。Live 写入状态见管理员控制台，绑定不发起生成。解绑会清空本地个人连接并撤销该工作区的网关密钥。若要撤销官方 Key，请在官方页面另行操作。
+
+当前只在 Mac 本机提供服务。分发源码时务必排除 .env、.local、数据卷、密钥和备份。新机器需要自行安装官方 CLI，可以不预先授权管理员账号。远程环境使用手动绑定，部署前阅读 [安全边界](docs/SECURITY.md)。
+
+在 Mac 上运行视频、图片、音频异步网关。默认使用 MockProvider。Live 通过官方 CLI 定期同步，默认只读。当前账号 45 个目录条目，见[覆盖矩阵](docs/MODEL_COVERAGE.md)和[动态 API](docs/API_CONTRACT.md)。历史仅 Seedance 2.0 Mini 两条视频经过真实生成验收。
+
+| 本机入口 | Mock | Live |
+|---|---|---|
+| 控制台 | [3000](http://127.0.0.1:3000/) | [13001](http://127.0.0.1:13001/) |
+| OpenAPI | [8000/docs](http://127.0.0.1:8000/docs) | [18001/docs](http://127.0.0.1:18001/docs) |
+| 就绪探针 | [8000/ready](http://127.0.0.1:8000/ready) | [18001/ready](http://127.0.0.1:18001/ready) |
+
+## 首次运行
+
+已有此工作区可直接从第 3 步登录。换一台 Mac 时，先按 [环境配置](docs/LOCAL_SETUP.md) 安装 Git、uv、Node 22、ffmpeg、Docker Desktop 并启动 Docker。无需 GitHub、GPU 或 Lumina 账号即可完成 Mock 测试。
+
+1. 在终端进入项目目录。当前 Mac 可运行 `cd "$HOME/Desktop/Lumina CLI"`。运行 `make doctor` 核对工具、端口和网络。
+2. 执行 `make setup && make dev`。首次创建 .env、Python 3.12 虚拟环境、npm 依赖、私有测试片、数据库、迁移和管理账号。等待两个 200。端口冲突时以启动输出为准。
+3. 管理员用户名为 `admin`。本机 Mac 开发环境存在 .local/dev-admin 时，Mock 与 Live 使用该私有文件配置的登录密码。新安装默认使用独立随机密码。仅在本机终端复制对应密码，用完清空剪贴板。
+
+```bash
+if test -f .local/dev-admin; then pbcopy < .local/dev-admin; else pbcopy < .local/admin-mock; fi
+# 仅 Live 控制台
+if test -f .local/dev-admin; then pbcopy < .local/dev-admin; else pbcopy < .local/admin-lumina; fi
+```
+
+4. 在 Playground 输入提示词，点击 Generate。选择 Image-to-video 后上传有权使用的 PNG 或 JPEG。Mock 按类型返回固定 MP4、合成 PNG 或 WAV。通过 History 和 Tasks 查看状态、时间线与结果。进入 API Keys 创建客户密钥，完整值只显示一次。
+5. 运行 `make smoke` 用 curl 创建和查询 Mock 任务，下载并用 FFmpeg 解码，最后撤销临时密钥。执行 `make test` 测试隔离数据库、队列和前端，执行 `make e2e` 在 Chrome 中操作本机 Mock 控制台。E2E 会留下带 Mock 标记的记录。
+
+![Mock 控制台](docs/screenshots/overview.png)
+
+## Live 联调
+
+本机已完成隔离安装与登录。后续运行 `make live` 即可启动独立 Live 栈，查看已完成任务不会创建新任务。新机器在安装依赖后运行 `make cli` 和 `make live`。如需本机默认 CLI 账号，可在启动前执行 `make auth`。在 BytePlus 官方页面完成登录。若稳定发行已变化，先按 [CLI 能力记录](docs/CLI_CAPABILITY_MATRIX.md) 审阅更新，安装器会拒绝未经核对的版本。
+
+进入 [Live Playground](http://127.0.0.1:13001/playground) 选择模型和模式，使用本地校验。进入 [API Documentation](http://127.0.0.1:13001/docs) 复制当前版本示例。Models 支持手动刷新。默认关闭上传、估算与提交。仅在另行获准后，由平台管理员在「写入与权限」开启写入，无需重启。素材暂存前会询问。点击 Estimate & review 获取最新估算与可用额度。只有明确同意一次具体消耗才可提交。确认后 Worker 再核对凭证与估算。禁止重复点击来处理超时，先检查 Tasks 与 Logs。未授权的公共分发、真实压测和追加生成均未启用为自动测试。
+
+## 运维
+
+| 操作 | 执行 |
+|---|---|
+| 启动 Mock 和 Live | `make dev` 和 `make live` |
+| 停止指定环境 | `make down` 或 `make live-down` |
+| 停止两套服务 | `make live-down && make down`，保留数据库卷 |
+| 备份 | `scripts/backup.sh` 或 `LIVE=1 scripts/backup.sh` |
+| 查看日志 | `tail -f .local/mock/api.log`，Live 为 .local/lumina/ |
+| 重新安装锁定依赖 | 停止两套服务、备份后执行 `make setup && make dev` |
+| 接口示例 | [curl、Python、JavaScript 和错误处理](docs/API_CONTRACT.md) |
+
+更多细节见 [启动与排错](docs/LOCAL_SETUP.md)、[设计](docs/ARCHITECTURE.md)、[安全](docs/SECURITY.md)、[备份恢复与 Linux](docs/DEPLOYMENT.md)、[测试报告](docs/TEST_REPORT.md)、[限制](docs/KNOWN_LIMITATIONS.md) 和 [进度](docs/PROGRESS.md)。

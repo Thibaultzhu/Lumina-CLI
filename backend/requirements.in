@@ -1,0 +1,16 @@
+fastapi>=0.118,<1
+pydantic>=2.11,<3
+uvicorn[standard]
+SQLAlchemy>=2.0,<2.1
+psycopg[binary]
+alembic
+redis>=5,<8
+argon2-cffi
+python-multipart
+python-dotenv
+pillow
+cryptography
+prometheus-client
+httpx
+pytest
+ruff

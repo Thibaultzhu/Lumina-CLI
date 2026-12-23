@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self';form-action 'none';base-uri 'none';object-src 'none'">
+<title>Lumina · Gateway Key 权限测试</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6fa;color:#182138;font:15px/1.65 system-ui;margin:0}main{max-width:700px;margin:6vh auto;padding:24px}small{font:600 13px monospace;color:#5346ae}h1{font-size:26px;margin:12px 0}section{background:white;padding:22px;border:1px solid #dde2ed;border-radius:16px;margin:20px 0}p{color:#515c74}input,button{font:inherit;padding:12px;border-radius:9px;width:100%;border:1px solid #cbd2e0;margin-top:10px}button{color:white;background:#5142bb;border:none;cursor:pointer;font-weight:600}button:disabled{opacity:.55}article{border-top:1px solid #e6e8f2;padding:15px 0}output{display:block;font:14px/1.6 monospace;color:#586277;overflow-wrap:anywhere}output.ok{color:#007153}output.bad{color:#ad3d19}code{font-size:13px}
+</style>
+<main><small>LUMINA / LOCAL · LIVE</small><h1>验证 Gateway Key 的模型权限</h1>
+<p>仅向本机网关发送两次参数校验请求。不上传、不估价、不提交生成。每次校验计入 API 请求次数。</p>
+<section><label for="token"><b>Gateway API Key</b> · 请勿填写 Lumina 官方 Key</label>
+<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴完整的 lg_ 密钥，共 51 个字符">
+<button id="check">开始 HTTP 校验</button><p id="msg" role="status">仅在本页内存中使用，点击后立即清空输入框。</p>
+<code>POST /v1/generations/validate</code>
+<article><b>GPT Image 2.5 Sunburst</b> · 文生图 · 预期允许<output>待校验</output></article>
+<article><b>Seedance 2.0 Mini</b> · 文生视频 · 预期拒绝<output>待校验</output></article>
+</section></main>
+<script>
+const field=document.querySelector('input'), btn=document.querySelector('button'), msg=document.querySelector('#msg'), results=document.querySelectorAll('output');
+const prompt='A red paper boat on a calm lake.';
+const cases=[
+ {model:'3317407827606485079',mode:'t2i',model_parameters:{size:'auto',quality:'low',prompt}},
+ {model:'seedance-mini',mode:'x2v',model_parameters:{prompt,seed:-1,frames:97,resolution:'480p',aspect_ratio:'adaptive',with_audio:true}}
+];
+window.addEventListener('pagehide',()=>{field.value=''});
+btn.onclick=async()=>{
+ let key=field.value.trim().replace(/^(?:Authorization:\s*)?Bearer\s+/i,'').trim();field.value='';
+ for(const o of results){o.textContent='待校验';o.className=''}
+ if(location.origin!=='http://127.0.0.1:13001'){msg.textContent='请使用本机 Live 地址打开此页。';return}
+ if(!/^lg_[A-Za-z0-9_-]{48}$/.test(key)){
+  msg.textContent=(!key?'未检测到输入，请先粘贴密钥。':!key.startsWith('lg_')?'需要 lg_ 开头的 Gateway Key，请勿使用官方 Key。':key.length!==51?'检测到 '+key.length+' 个字符，需要完整的 51 个字符。列表中的 Prefix 仅为前缀。':'密钥包含无效字符，请从原始保存位置重新复制。')+' 未发送请求。';
+  field.focus();return
+ }
+ btn.disabled=field.disabled=true;msg.textContent='正在校验…';
+ let passed=0;
+ for(const o of results){o.textContent='等待响应';o.className=''}
+ try{
+ for(const [i,body] of cases.entries()){
+ const res=await fetch('/v1/generations/validate',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)});
+ const data=await res.json();
+ const valid=res.status===200&&data.valid===true&&data.submitted===false&&data.model===body.model;
+ const denied=res.status===422&&data.error?.code==='MODEL_UNAVAILABLE';
+ const ok=i===0?valid:denied;
+ results[i].className=ok?'ok':'bad';
+ results[i].textContent='HTTP '+res.status+' · '+(valid?'valid=true · submitted=false':data.error?.code||'响应异常');
+ if(ok)passed++;
+ if([401,429].includes(res.status)){results[1].textContent='已跳过';break}
+ }
+ msg.textContent=passed===2?'两项均符合预期，未提交生成。':'结果与预期不完全一致，请查看响应。';
+ }catch{msg.textContent='网关未正常返回，未自动重试。'}finally{key='';btn.disabled=field.disabled=false}
+};
+</script></html>
