@@ -31,11 +31,10 @@ from redis import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import connections, policy, responses
+from . import connections, deployment, policy, responses
 from .catalog import MEDIA, mapped, request_contract, validate_inputs
 from .core import (
     audit,
-    base,
     cache,
     canonical,
     cipher,
@@ -50,7 +49,6 @@ from .core import (
     one,
     sign,
     uid,
-    web,
 )
 from .jobs import change, schedule
 from .providers import Fault, identifier, provider
@@ -60,10 +58,33 @@ from .storage import save_media, store
 app = FastAPI(
     title="Lumina API Gateway",
     responses=responses.errors,
-    version="0.4.0",
+    version="0.5.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    redirect_slashes=False,
     description="Tenant-scoped asynchronous video, image and audio jobs. Console sessions require X-CSRF. Live creation requires a one-use approval.",
 )
-origins = [web, base, *filter(None, env.get("CORS_ORIGINS", "").split(","))]
+origins = deployment.origins
+
+
+@app.get("/openapi.json", include_in_schema=False)
+def public_schema():
+    return {**app.openapi(), "servers": [{"url": deployment.external()}]}
+
+
+@app.get("/docs", include_in_schema=False)
+@app.get("/swagger", include_in_schema=False)
+def swagger():
+    from fastapi.openapi.docs import get_swagger_ui_html
+
+    return get_swagger_ui_html(
+        openapi_url=deployment.external() + "/openapi.json",
+        title="Lumina Gateway API",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -79,7 +100,7 @@ app.add_middleware(
     ],
 )
 app.add_middleware(
-    TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
+    TrustedHostMiddleware, allowed_hosts=deployment.hosts, www_redirect=False
 )
 latency = Histogram("gateway_http_seconds", "API latency", ["status"])
 limited = Counter("gateway_throttled", "Rejected requests")
@@ -163,7 +184,11 @@ async def instrument(r: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"status": "up", "mode": mode}
+    return {
+        "status": "up",
+        "mode": mode,
+        "registration": env.get("ALLOW_REGISTRATION", "1") == "1",
+    }
 
 
 @app.get("/ready")
@@ -196,7 +221,11 @@ class Login(BaseModel):
 
 cookie = "lg_" + mode
 dev_password_hash = None
-if env.get("LOCAL_MAC") == "1" and env.get("LOCAL_ADMIN") == "1":
+if (
+    not deployment.remote
+    and env.get("LOCAL_MAC") == "1"
+    and env.get("LOCAL_ADMIN") == "1"
+):
     from .core import local
 
     dev_password_hash = passwords.hash((local / "dev-admin").read_text().strip())
@@ -228,8 +257,8 @@ def login(p: Login, r: Request, response: Response):
         session,
         max_age=28800,
         httponly=True,
-        samesite="strict",
-        secure=env.get("COOKIE_SECURE") == "true",
+        samesite=deployment.same_site,
+        secure=deployment.secure,
     )
     return dict(csrf=sign("csrf" + session))
 
@@ -314,6 +343,8 @@ class Signup(Strict):
 
 @app.post("/admin/register", status_code=201)
 def register(p: Signup, r: Request, response: Response):
+    if env.get("ALLOW_REGISTRATION", "1") != "1":
+        fail("REGISTRATION_DISABLED", 403)
     if not limit("register:" + r.client.host, 10, 600):
         fail("REGISTRATION_LIMIT", 429)
     if p.username.lower() == "admin":
@@ -344,7 +375,8 @@ Owner = Annotated[dict, Depends(owner)]
 
 def same_mac(r):
     return (
-        env.get("LOCAL_MAC") == "1"
+        not deployment.remote
+        and env.get("LOCAL_MAC") == "1"
         and r.client.host in ("127.0.0.1", "::1")
         and not any(
             k in r.headers for k in ("forwarded", "x-forwarded-for", "x-real-ip")
@@ -441,7 +473,7 @@ def me(a: Actor):
         return dict(
             **a,
             mode=mode,
-            base=base,
+            base=deployment.settings(c)["api_url"],
             writes=not policy.denial(c, policy.actor_scope(a), g),
             api_writes=bool(
                 g["enabled"]
@@ -497,7 +529,7 @@ def model_openapi(model_id: str, a: Actor):
     model = get_model(model_id, a)
     endpoint = model["schema"]["endpoint"]
     contract = request_contract(model)
-    doc = app.openapi()
+    doc = public_schema()
     result = {
         **doc,
         "info": {"title": model["name"], "version": model["version"]},
@@ -524,32 +556,63 @@ def all_models(a: Admin):
 
 
 @app.post("/admin/sync")
-def synchronize(a: Admin, r: Request):
+def synchronize(a: Owner, r: Request):
     if a.get("owner"):
         connections.start(a["tenant_id"], a["id"], "refresh")
-    else:
-        start_sync(True)
+    elif not start_sync(True):
+        fail("SYNC_BUSY", 409)
     with db() as c:
         audit(c, a, "models.sync", mode, r.state.rid)
     return {"requested": True}
 
 
 @app.get("/admin/sync")
-def sync_status(a: Admin):
-    if a.get("owner"):
-        t = a["tenant_id"]
+def sync_status(a: Owner):
+    with db() as c:
+        return deployment.clock(c, a["tenant_id"] if a.get("owner") else None)
+
+
+class DeploymentUpdate(Strict):
+    api_url: str = Field(max_length=512)
+    sync_seconds: int = Field(strict=True, ge=60, le=604800)
+    version: int
+
+
+@app.get("/admin/deployment")
+def deployment_config(a: Admin):
+    platform(a)
+    with db() as c:
         return dict(
-            status="running"
-            if cache.exists("binding:lock:" + t)
-            else cache.get("binding:status:" + t) or "idle",
-            next_seconds=cache.ttl("binding:next:" + t),
+            **deployment.settings(c), allowed=deployment.allowed, web=deployment.ui
         )
-    return {
-        "status": "running"
-        if cache.exists("catalog:busy")
-        else cache.get("catalog:status") or "ready",
-        "next_seconds": cache.ttl("catalog:next"),
-    }
+
+
+@app.patch("/admin/deployment")
+def configure(p: DeploymentUpdate, a: Admin, r: Request):
+    platform(a)
+    try:
+        url = deployment.normalize(p.api_url)
+    except ValueError:
+        fail("INVALID_BASE_URL")
+    if url not in deployment.allowed:
+        fail("UNTRUSTED_BASE_URL")
+    with db() as c:
+        if not one(
+            c,
+            "update deployment set api_url=%s,sync_seconds=%s,version=version+1 where version=%s returning version",
+            url,
+            p.sync_seconds,
+            p.version,
+        ):
+            fail("STALE_SETTINGS", 409)
+        audit(
+            c,
+            a,
+            "deployment.update",
+            canonical(dict(api_url=url, sync_seconds=p.sync_seconds)),
+            r.state.rid,
+        )
+        return deployment.settings(c)
 
 
 @app.get("/admin/models/{model_id}/versions")
@@ -871,7 +934,7 @@ def estimate_for(body, a, r, provider):
     return dict(**result, quote=token, invocations=1)
 
 
-def present(t):
+def present(t, public_base):
     d = {
         k: t[k]
         for k in (
@@ -908,7 +971,9 @@ def present(t):
         for i, _ in enumerate(t["result_keys"] or [t["result_object_key"]]):
             suffix = f":{i}" if i else ""
             sig = sign(f"{t['tenant_id']}:{t['id']}:{expires}" + suffix)
-            urls.append(f"{base}/files/{t['id']}?expires={expires}&index={i}&sig={sig}")
+            urls.append(
+                f"{public_base}/files/{t['id']}?expires={expires}&index={i}&sig={sig}"
+            )
         d["output"] = dict(url=urls[0], urls=urls, expires=expires)
     return d
 
@@ -963,7 +1028,7 @@ def create(
                 fail("MODEL_UNAVAILABLE", 403)
             if digest != existing["request_hash"]:
                 fail("IDEMPOTENCY_CONFLICT", 409)
-            return present(existing)
+            return present(existing, deployment.settings(c)["api_url"])
         m, assets = validate(c, p, a)
         media = m["schema"]["media"]
         if route_media(r) != media:
@@ -1033,7 +1098,7 @@ def create(
             (tid, tenant, kid, private.get("estimate"), cost),
         )
         audit(c, a, media + ".create", tid, r.state.rid)
-        return present(row)
+        return present(row, deployment.settings(c)["api_url"])
 
 
 def route_media(r):
@@ -1068,7 +1133,7 @@ def task(tid: str, a: Actor, r: Request):
         ):
             fail("TASK_NOT_FOUND", 404)
         return dict(
-            **present(t),
+            **present(t, deployment.settings(c)["api_url"]),
             events=c.execute(
                 "select status,reason,created_at from task_events where task_id=%s order by id",
                 (tid,),
@@ -1107,8 +1172,11 @@ def tasks(
                 (page - 1) * limit,
             ),
         ).fetchall()
+        public_base = deployment.settings(c)["api_url"]
         return dict(
-            items=[present(t) for t in rows[:limit]], more=len(rows) > limit, page=page
+            items=[present(t, public_base) for t in rows[:limit]],
+            more=len(rows) > limit,
+            page=page,
         )
 
 

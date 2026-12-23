@@ -7,6 +7,7 @@ import time
 
 from argon2 import PasswordHasher
 
+from . import deployment
 from .catalog import MEDIA, compile_model, mock_models
 from .core import cache, canonical, db, local, mock, mode, number, one, sign, uid
 from .providers import Fault, identifier, provider
@@ -67,19 +68,25 @@ def refresh():
     try:
         sync()
         cache.set("catalog:status", "ready")
-        cache.setex("catalog:next", number("SYNC_SECONDS", 21600), "1")
+        deployment.record("catalog")
     except Exception as exc:
         cache.set("catalog:status", getattr(exc, "code", type(exc).__name__))
-        cache.setex("catalog:next", 300, "1")
+        deployment.record("catalog", getattr(exc, "code", type(exc).__name__))
     finally:
         cache.delete("catalog:busy")
 
 
 def start_sync(manual=False):
-    if not manual and (mock or cache.exists("catalog:next")):
+    if not manual and not mock:
+        with db() as c:
+            if one(c, "select 1 from connections where tenant_id='local'"):
+                return False
+    if not manual and not deployment.due("catalog"):
         return
     if cache.set("catalog:busy", str(time.time()), nx=True, ex=3600):
         threading.Thread(target=refresh, daemon=True).start()
+        return True
+    return False
 
 
 def create_user(c, name, password, tenant="local", role="user"):
@@ -132,10 +139,10 @@ def init():
     if mock or not ready:
         if not mock and not provider.call("auth", "list")["credentials"]:
             cache.set("catalog:status", "BINDING_REQUIRED")
-            cache.setex("catalog:next", 300, "1")
+            deployment.record("catalog", "BINDING_REQUIRED")
             return
         sync()
-        cache.setex("catalog:next", number("SYNC_SECONDS", 21600), "1")
+        deployment.record("catalog")
 
 
 if __name__ == "__main__":

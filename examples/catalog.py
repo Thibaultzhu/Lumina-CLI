@@ -21,7 +21,7 @@ def main():
     if not key:
         sys.exit("Set LUMINA_KEY to a Gateway key.")
     with httpx.Client(
-        base_url="http://127.0.0.1:18001",
+        base_url=os.getenv("LUMINA_API_BASE", "http://127.0.0.1:18001").rstrip("/"),
         trust_env=False,
         headers={"Authorization": "Bearer " + key},
     ) as c:

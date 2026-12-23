@@ -241,6 +241,49 @@ function curlExample(
   lines.push("--data-binary '" + json.replaceAll("'", "'\\''") + "'");
   return lines.join(" \\\n  ");
 }
+export function codeExample(
+  format: string,
+  url: string,
+  json: string,
+  generate: boolean,
+  live: boolean,
+) {
+  if (format === "JSON") return json;
+  const target = JSON.stringify(url);
+  const body = JSON.stringify(json);
+  if (format.endsWith("Python"))
+    return [
+      "import json, os, httpx",
+      'headers = {"Authorization": "Bearer " + os.environ["LUMINA_KEY"]}',
+      ...(generate
+        ? ['headers["Idempotency-Key"] = os.environ["IDEMPOTENCY_KEY"]']
+        : []),
+      ...(generate && live
+        ? ['headers["X-Approval"] = os.environ["APPROVAL"]']
+        : []),
+      "body = json.loads(" + body + ")",
+      "r = httpx.post(" + target + ", json=body, headers=headers, timeout=90)",
+      "r.raise_for_status()",
+      "print(r.json())",
+    ].join("\n");
+  if (format.endsWith("Node.js"))
+    return [
+      'const headers = {"Content-Type":"application/json",Authorization:"Bearer "+process.env.LUMINA_KEY};',
+      ...(generate
+        ? ['headers["Idempotency-Key"] = process.env.IDEMPOTENCY_KEY;']
+        : []),
+      ...(generate && live
+        ? ['headers["X-Approval"] = process.env.APPROVAL;']
+        : []),
+      "fetch(" +
+        target +
+        ',{method:"POST",headers,redirect:"error",body:' +
+        body +
+        "})",
+      "  .then(async r => console.log(r.status, await r.json()));",
+    ].join("\n");
+  return curlExample(url, json, generate, live);
+}
 export function SchemaExplorer(props: Props) {
   const { m } = props;
   const [loaded, load] = useState(false);
@@ -524,7 +567,7 @@ function ModePanel({
     ...(legacy ? params : { model_parameters: params }),
   };
   const json = JSON.stringify(body, null, 2);
-  const generate = format === "生成 cURL";
+  const generate = format.startsWith("生成 ");
   const url =
     base + (generate ? m.schema.endpoint : "/v1/generations/validate");
   const blocked = !!b.reason || !m.enabled;
@@ -570,8 +613,16 @@ function ModePanel({
                 onChange={(e) => setFormat(e.target.value)}
               >
                 <option>校验 cURL</option>
+                <option>校验 Python</option>
+                <option>校验 Node.js</option>
                 <option>JSON</option>
-                {b.billing !== "per_second" && <option>生成 cURL</option>}
+                {b.billing !== "per_second" && (
+                  <>
+                    <option>生成 cURL</option>
+                    <option>生成 Python</option>
+                    <option>生成 Node.js</option>
+                  </>
+                )}
               </select>
             </label>
             <small>
@@ -594,13 +645,7 @@ function ModePanel({
             </small>
           )}
           {!blocked && !issues.length ? (
-            <Code
-              value={
-                format === "JSON"
-                  ? json
-                  : curlExample(url, json, generate, live)
-              }
-            />
+            <Code value={codeExample(format, url, json, generate, live)} />
           ) : (
             <pre>{json}</pre>
           )}

@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+const prefix = (
+  (window as Window & { LUMINA_API?: string }).LUMINA_API || ""
+).replace(/\/$/, "");
 export let csrf = "";
 export function session(value: string) {
   csrf = value;
@@ -10,7 +13,9 @@ export async function api(
   extra: Record<string, string> = {},
 ) {
   const file = body instanceof FormData;
-  const res = await fetch(path, {
+  const res = await fetch(prefix + path, {
+    credentials: "include",
+    redirect: "error",
     method,
     headers: {
       ...(body && !file ? { "Content-Type": "application/json" } : {}),

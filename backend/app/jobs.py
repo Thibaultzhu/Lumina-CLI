@@ -450,7 +450,7 @@ def main(q):
             cache.set("heartbeat:" + q, str(time.time()), ex=155)
             if q == "dispatch":
                 dispatch()
-                if time.time() - check > 30:
+                if time.time() - check > 5:
                     start_sync()
                     due()
                     check = time.time()

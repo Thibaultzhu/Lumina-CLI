@@ -112,3 +112,14 @@ Local MVP Complete。Live Integration Verified 限本机 Seedance 2.0 Mini 单�
 | PASSED | 本机 Mock 与前端 | Chrome 专项 4 项通过，覆盖管理员页面初始无写操作、注册绑定和 Key 生命周期、Schema 表单、窄屏。TypeScript、ESLint、Vite、Ruff 通过。 |
 | PASSED | Live 只读 | 数据库版本 004，API、管理页面和数据库均显示开关开启且版本 1。未切换 Live。旧任务 2 条成功，密钥和任务无缺失所有者。PostgreSQL、Redis 和 4 类 Worker 就绪。 |
 | NOT RUN | Live | 未做上传、估算、生成、并发压测或官方账单核对。用户新 Key 未取得真实校验返回，不计入通过。 |
+
+## 0.5 · 部署与同步回归
+
+| 结果 | 范围 | 验证 |
+|---|---|---|
+| PASSED | 隔离 lumina-spec | scripts/test.sh 81 项通过，保留一条 Starlette TestClient 弃用提示。含 URL 语法、非法 Host 和 Origin、伪造转发头、管理员权限、版本冲突、关闭注册、全局和个人同步、失败快照保护与重试时钟、跨域名结果地址和失效签名。 |
+| PASSED | Chrome | 4 项本机 Mock 与离线表单测试，另 1 项独立 Docker 跨端口测试。验证管理员登录、保存外部地址、API 文档、模型示例中 cURL、Python 和 Node.js 地址联动。未运行示例中的真实生成。 |
+| PASSED | Docker Desktop arm64 Mock | 新项目、独立密码、空卷启动，8 个容器健康。双图片任务在镜像重建后可继续下载。实际 HTTP 经本机回环分别验证本机、内网 IPv4、HTTPS 域名带路径的输出地址。请求只在回环中转，未实际访问远端。个人工作区设置 60 秒周期后观察到自动同步时间更新。 |
+| PASSED | 故障复测 | 备用域名一度让本机部署被误判为远程并拒绝启动，已区分实际前端源和备用地址。首次跨端口测试早于服务就绪，修复配置后等待健康检查通过，再执行浏览器测试。 |
+| PASSED | 工具链及 Live 只读 | Ruff、TypeScript、ESLint、Vite、两种 Compose 配置与私密信息检查通过。Live /ready 返回 200，OpenAPI 0.5.0，保留原本机地址、开启状态、两条历史任务。 |
+| NOT RUN | 外部服务 | 未发布公网，未实测真实域名 TLS、跨站第三方 Cookie、Linux Live CLI、真实写入或扣费。 |

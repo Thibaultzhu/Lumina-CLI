@@ -6,6 +6,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.28-alpine AS web
+COPY --chmod=755 deploy/runtime.sh /docker-entrypoint.d/45-runtime.sh
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend /web/dist /usr/share/nginx/html
 

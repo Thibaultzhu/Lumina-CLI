@@ -5,10 +5,9 @@ import getpass
 import os
 import time
 import uuid
-from pathlib import Path
 import httpx
 
-BASE = "http://127.0.0.1:18001"
+BASE = os.getenv("LUMINA_API_BASE", "http://127.0.0.1:18001").rstrip("/")
 ROUTE = "/v1/videos/generations"
 
 
@@ -51,20 +50,25 @@ def main():
             aspect_ratio="16:9",
             frames=97,
         )
-        password = Path(__file__).resolve().parents[1] / ".local/admin-lumina"
+        owner = input("Gateway username: ")
+        kid = input("Gateway Key ID (key_...): ")
         with httpx.Client(base_url=BASE, trust_env=False, timeout=150) as admin:
             session = checked(
                 admin.post(
                     "/admin/login",
                     json={
-                        "username": "admin",
-                        "password": password.read_text().strip(),
+                        "username": owner,
+                        "password": getpass.getpass("Gateway password: "),
                     },
                 )
             )
             admin.headers["X-CSRF"] = session["csrf"]
             try:
-                quote = checked(admin.post("/admin/estimate", json=body))
+                quote = checked(
+                    admin.post(
+                        "/admin/estimate", json=body, headers={"X-Gateway-Key-Id": kid}
+                    )
+                )
             finally:
                 admin.post("/admin/logout")
         print(
@@ -100,7 +104,7 @@ def main():
                 "download_failed",
             ):
                 break
-        print("Check the existing task at http://127.0.0.1:13001/tasks/" + job["id"])
+        print("Check task with GET", BASE + ROUTE + "/" + job["id"])
 
 
 if __name__ == "__main__":

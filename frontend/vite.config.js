@@ -17,10 +17,16 @@ export default defineConfig({
     strictPort: true,
     fs: { strict: true },
     proxy: Object.fromEntries(
-      ["/v1", "/admin", "/ready", "/health", "/files", "/metrics"].map((k) => [
-        k,
-        target,
-      ]),
+      [
+        "/v1",
+        "/admin",
+        "/ready",
+        "/health",
+        "/files",
+        "/metrics",
+        "/swagger",
+        "/openapi.json",
+      ].map((k) => [k, target]),
     ),
   },
 });

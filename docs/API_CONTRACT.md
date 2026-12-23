@@ -1,5 +1,13 @@
 # Gateway API v1
 
+## 0.5 公开地址与同步
+
+GET /admin/deployment 返回 api_url、allowed、web、sync_seconds 和 version。仅平台管理员可访问。PATCH 同一路径提交 api_url、sync_seconds 和读取时的 version，需 X-CSRF。地址必须在部署信任列表内，周期为 60 至 604800 的整数秒，并发覆盖返回 409。写入后服务端立即生效，控制台轮询更新。已签发 URL 在原地址按原有效期使用，切换时保留原入口至少 5 分钟。
+
+GET /admin/sync 返回当前工作区 status、last_attempt、last_success、next_at、next_seconds 和 failure。POST /admin/sync 请求立即同步，当前租户的所有者可用。成功时间加同步周期即下一次计划时间，失败保留快照，5 分钟后重试。调度器按 5 秒轮询，个人工作区按到期顺序逐个启动，繁忙时实际开始可能更晚。
+
+Swagger 在 /swagger，OpenAPI 在 /openapi.json，模型文档沿用 /v1/models/{id}/openapi.json。客户端在外部地址后追加路由，反代前缀只保留一次。可通过环境变量 LUMINA_API_BASE 指定 examples 脚本的目标。不要把 Bearer 或审批令牌放在 URL 中。
+
 ## 个人连接 0.3
 
 POST /admin/register 接收 username 与 password，创建个人租户并建立会话。用户名 3–48 位，密码 12–128 位。写请求需会话 CSRF。连接和密钥管理不接受 Gateway Bearer 代替登录。
@@ -24,7 +32,7 @@ POST /admin/register 接收 username 与 password，创建个人租户并建立�
 | POST /v1/videos/generations、/v1/images/generations、/v1/audio/generations | 使用 schema.endpoint，异步返回 202，Live 默认返回 403 |
 | GET 上述路径及其 /{id} | 当前媒体的列表或详情，按租户和模型权限过滤 |
 | GET /v1/generations、/v1/generations/{id} | 三类合并历史。media 指示结果类型，output.urls 包含全部签名地址，output.url 保留首个结果 |
-| POST /admin/sync、GET /admin/sync | 后台刷新、读取状态。同步间隔由 SYNC_SECONDS 控制，默认 21600 秒 |
+| POST /admin/sync、GET /admin/sync | 后台刷新、读取状态。初始周期由 SYNC_SECONDS 提供，默认 21600 秒，保存后使用数据库设置 |
 | GET /admin/models/{id}/versions | 历史规范化快照。禁用开关和已有 Key 的模型列表在刷新时保留 |
 
 在项目根目录使用本机虚拟环境，先将网关密钥存入 LUMINA_KEY。以下脚本只读取模型或校验请求。

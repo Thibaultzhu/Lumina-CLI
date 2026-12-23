@@ -1,5 +1,11 @@
 # Lumina API Gateway
 
+## 部署与同步 · 0.5
+
+在全新目录运行 `make stack` 即可启动独立 Docker Mock 实例。终端会打印回环地址与首次管理员密码文件位置。[部署指南](docs/DEPLOYMENT.md) 包含 SaaS、私有部署、反向代理、升级和备份。默认不开公网端口。
+
+管理员在 Settings 选择可信 API Base URL，调整 60 秒至 7 天的同步周期。模型文档、Swagger、调用示例与任务签名链接跟随当前地址。命令行示例通过 LUMINA_API_BASE 指定入口。查看 [API 约定](docs/API_CONTRACT.md)。
+
 ## 写入与权限 · 0.4
 
 [Live 管理员控制台](http://127.0.0.1:13001/control) 支持在线开关、用户和渠道授权、模型白名单、密钥权限及有效期、日月额度和并发。开关由数据库持久化。详见[操作和升级说明](docs/WRITE_CONTROL.md)。

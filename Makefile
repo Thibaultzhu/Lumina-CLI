@@ -24,3 +24,7 @@ live-down:
 	LIVE=1 ./scripts/dev-down.sh
 down:
 	./scripts/dev-down.sh
+
+.PHONY: stack
+stack:
+	bash scripts/stack.sh up

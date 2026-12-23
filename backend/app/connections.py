@@ -7,6 +7,7 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import deployment
 from .core import (
     cache,
     canonical,
@@ -16,7 +17,6 @@ from .core import (
     local,
     mock,
     mode,
-    number,
     one,
     sign,
     uid,
@@ -163,7 +163,8 @@ def disconnect(tenant, user):
         )
         c.execute("delete from workspace_models where tenant_id=%s", (tenant,))
         c.execute("update api_keys set revoked=true where tenant_id=%s", (tenant,))
-    cache.delete("binding:status:" + tenant, "binding:next:" + tenant)
+        c.execute("delete from sync_clock where scope=%s", ("user:" + tenant,))
+    cache.delete("binding:status:" + tenant)
 
 
 def run(tenant, user, expected, action, key, token):
@@ -205,13 +206,13 @@ def run(tenant, user, expected, action, key, token):
                     rows,
                     action != "refresh",
                 )
+        deployment.record("user:" + tenant)
         cache.setex(status, 86400, "ready")
-        cache.setex("binding:next:" + tenant, number("SYNC_SECONDS", 21600), "1")
     except Exception as exc:
         cache.setex(
             status, 3600, exc.code if isinstance(exc, Fault) else "CONNECTION_FAILED"
         )
-        cache.setex("binding:next:" + tenant, 300, "1")
+        deployment.record("user:" + tenant, getattr(exc, "code", "CONNECTION_FAILED"))
     finally:
         cache.eval(
             "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end",
@@ -246,14 +247,17 @@ def start(tenant, user, action, key=None):
 
 
 def due():
-    if mock:
-        return
     with db() as c:
         rows = c.execute(
-            "select tenant_id,owner_id from connections where account is not null order by refreshed_at"
+            """select x.tenant_id,x.owner_id from connections x join users u on x.owner_id=u.id
+          join tenants t on t.id=x.tenant_id left join sync_clock s on s.scope='user:'||x.tenant_id
+          where x.account is not null and u.enabled and t.enabled and (s.attempted is null or
+          s.attempted+make_interval(secs=>case when s.failure is null then %s else 300 end)<=now())
+          order by s.attempted nulls first""",
+            (deployment.settings(c)["sync_seconds"],),
         ).fetchall()
     for row in rows:
         t = row["tenant_id"]
-        if not cache.exists("binding:next:" + t, "binding:lock:" + t):
+        if not cache.exists("binding:lock:" + t):
             start(t, row["owner_id"], "refresh")
             break

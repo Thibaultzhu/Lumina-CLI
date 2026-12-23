@@ -58,8 +58,9 @@ import { api, session, useData, route, Task, Model } from "./api";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
-import { SchemaExplorer } from "./SchemaExplorer";
+import { SchemaExplorer, codeExample } from "./SchemaExplorer";
 
+import { Deployment, SyncClock } from "./Deployment";
 import Control from "./Control";
 const links = [
   ["overview", "Overview", "概览", LayoutDashboard],
@@ -231,7 +232,9 @@ function Login({ reload }: { reload: () => void }) {
         <p>
           {signup
             ? "每个账号拥有独立工作区。注册后绑定自己的 Lumina。"
-            : "使用平台账号登录，首次使用请创建个人账号。"}
+            : health.data?.registration === false
+              ? "此部署已关闭自助注册，请使用分配的账号。"
+              : "使用平台账号登录，首次使用请创建个人账号。"}
         </p>
         <label>
           Username
@@ -264,16 +267,18 @@ function Login({ reload }: { reload: () => void }) {
           {busy ? "请稍候…" : signup ? "创建账号并继续" : "Sign in"}{" "}
           <ArrowRight />
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            toggle(!signup);
-            fail("");
-          }}
-        >
-          {signup ? "返回登录" : "创建个人账号"}
-        </button>
+        {health.data?.registration !== false && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              toggle(!signup);
+              fail("");
+            }}
+          >
+            {signup ? "返回登录" : "创建个人账号"}
+          </button>
+        )}{" "}
         <p className="hint">
           <LockKeyhole />
           请勿在这里输入 Lumina API Key。
@@ -943,6 +948,7 @@ function Parameters({
   docs: boolean;
   done?: (id: string) => void;
 }) {
+  const [language, setLanguage] = useState("校验 cURL");
   const { live, me } = useContext(ctx);
   const b = m.schema.branches[mode],
     fields = b.fields;
@@ -1169,7 +1175,7 @@ function Parameters({
         <>
           <p>
             <a
-              href={"/v1/models/" + m.id + "/openapi.json"}
+              href={me.base + "/v1/models/" + m.id + "/openapi.json"}
               target="_blank"
               rel="noreferrer"
             >
@@ -1184,14 +1190,25 @@ function Parameters({
             target Key ID. Poll GET /v1/generations/&#123;id&#125; and read
             output.urls.
           </p>
+          <label>
+            调用示例
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              <option>校验 cURL</option>
+              <option>校验 Python</option>
+              <option>校验 Node.js</option>
+            </select>
+          </label>
           <Code
-            value={
-              'curl -H "Authorization: Bearer $LUMINA_KEY" --json @- ' +
-              me.base +
-              "/v1/generations/validate <<'JSON'\n" +
-              json +
-              "\nJSON"
-            }
+            value={codeExample(
+              language,
+              me.base + "/v1/generations/validate",
+              json,
+              false,
+              live,
+            )}
           />
           <details>
             <summary>Schema · {mode}</summary>
@@ -1225,7 +1242,7 @@ function Parameters({
   );
 }
 function CatalogDocs() {
-  const models = useData("/v1/models", 60000);
+  const models = useData("/v1/models", 10000);
   const [idx, select] = useState(0);
   const data = models.data?.filter(
     (m: Model) => Object.keys(m.schema.branches).length,
@@ -1474,7 +1491,8 @@ function Models() {
     admin ? "/admin/models" : "/v1/models",
     15000,
   );
-  const sync = useData(admin ? "/admin/sync" : "", 4000);
+  const canSync = admin || me.owner;
+  const sync = useData(canSync ? "/admin/sync" : "", 4000);
   const [busy, set] = useState(false),
     [err, fail] = useState("");
   async function action(m?: Model) {
@@ -1498,18 +1516,17 @@ function Models() {
         text={tr("Models", "模型")}
         sub="Versioned capabilities and validated input options."
       >
-        {admin && (
-          <button disabled={busy} onClick={() => action()}>
+        {canSync && (
+          <button
+            disabled={busy || sync.data?.status === "running"}
+            onClick={() => action()}
+          >
             <RefreshCw />
             {busy ? "Working…" : "Sync models"}
           </button>
         )}
       </Title>
-      {admin && (
-        <p>
-          Sync · {sync.data?.status} · {data?.length} models
-        </p>
-      )}
+      {canSync && <SyncClock state={sync.data} />}
       <ErrorText text={error || err} />
       {data?.map((m: Model) => (
         <section key={m.id}>
@@ -2171,6 +2188,7 @@ function Settings() {
         text={tr("Settings", "设置")}
         sub="Manage this workspace and local storage."
       />
+      {me.tenant_id === "local" && <Deployment refresh={refresh} />}
       <div className="work">
         <section>
           <h2>Tenant policy</h2>
@@ -2277,7 +2295,7 @@ console.log(await (await fetch('${base}/'+t.id,{headers})).json())`),
         <a
           className="primary"
           target="_blank"
-          href={me.base + "/docs"}
+          href={me.base + "/swagger"}
           rel="noreferrer"
         >
           OpenAPI <ArrowUpRight />

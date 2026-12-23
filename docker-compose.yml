@@ -1,9 +1,7 @@
 name: lumina-linux
 x-app: &app
-  build:
-    context: .
-    target: ${STACK_MODE:-mock}
-  env_file: [.env]
+  image: ${COMPOSE_PROJECT_NAME}-gateway:${STACK_MODE:-mock}
+  env_file: ["${GATEWAY_ENV_FILE:-.env}"]
   environment:
     MODE: ${STACK_MODE:-mock}
     WEB_PORT: ${WEB_PORT}
@@ -25,6 +23,9 @@ x-app: &app
     options: {max-size: "10m", max-file: "3"}
 x-api: &api
   <<: *app
+  build:
+    context: .
+    target: ${STACK_MODE:-mock}
   command: ["api"]
   ports: ["127.0.0.1:${API_PORT}:8000"]
   networks:
@@ -39,6 +40,12 @@ x-api: &api
     retries: 30
 x-worker: &worker
   <<: *app
+  pull_policy: never
+  healthcheck:
+    test: ["CMD","python","-c","from app.core import cache; import pathlib; q=pathlib.Path('/tmp/worker-role').read_text().strip(); assert cache.exists('heartbeat:'+q)"]
+    interval: 15s
+    timeout: 8s
+    retries: 10
   profiles: [mock,lumina]
   depends_on:
     api-mock: {condition: service_healthy, required: false}
@@ -85,6 +92,12 @@ services:
     command: [asset]
   web:
     build: {context: .,target: web}
+    environment:
+      UI_API_URL: ${UI_API_URL:-}
+    healthcheck:
+      test: ["CMD","wget","-q","-O","/dev/null","http://127.0.0.1:8080/runtime.js"]
+      interval: 5s
+      retries: 15
     profiles: [mock,lumina]
     ports: ["127.0.0.1:${WEB_PORT}:8080"]
     depends_on:
