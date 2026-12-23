@@ -171,7 +171,7 @@ bash scripts/stack.sh up
 - [SaaS 分离示例](../deploy/saas.env.example) 启用自助注册，每人独立工作区并自行绑定官方账号。前端域名指向 Web 端口，API 域名指向 API 端口。[入口示例](../deploy/edge.example.conf) 在已有 TLS 服务器中剥离 /gateway/ 前缀。不要让入口回显未知 Host，清除不可信转发头，禁止记录带签名的查询串。入口须对登录、注册和上传限速，预留长请求超时。旧版 make stack 不管理公网入口。
 - 单域部署可将整个站点反向代理到本机 Web 端口，设置 PUBLIC_WEB_URL，省略 PUBLIC_API_URL 时沿用 Web 地址。Web 下 /docs 是控制台文档，/swagger 是 Swagger，/openapi.json 是机器可读定义。直连 API 时 /docs 也可查看 Swagger。Swagger 前端默认依赖外部静态资源，完全离线时可读取 OpenAPI JSON。
 - PUBLIC_API_URL 是默认对外地址，不包含 /v1，可以带反代路径。API_BASE_ALLOWLIST 追加逗号分隔的受信任完整地址。管理员在 Settings → 部署地址与模型同步中切换。仅接受预配置的地址，拒绝账号密码、查询串、片段、路径穿越及通配域名。远程前端不得配置回环 API。若已保存地址被运维移出可信列表，改用当前默认值。变更信任范围需要重新部署，列表内切换、修改周期无需重启。
-- UI_API_URL 是浏览器实际访问的固定 API 入口，Docker Web 在启动时生成 /runtime.js。留空走同源代理。独立静态托管时在前端根路径放置 runtime.js，内容可为 `window.LUMINA_API="https://api.example.org/gateway";`。这个地址必须是运维信任的服务，不能来自 URL 参数。修改文档地址不会自动把现有登录凭证发送到另一域名。前端站点部署于域名根路径。CORS_ORIGINS 只添加受信任的精确源。跨站 Cookie 需 HTTPS、COOKIE_SECURE=true 和 COOKIE_SAMESITE=none，浏览器仍可能阻止第三方 Cookie，优先同站域名。远程配置禁用本机开发弱密码和浏览器回调。
+- UI_API_URL 是浏览器实际访问的固定 API 入口，Docker Web 在启动时生成 /runtime.js。留空走同源代理。独立静态托管时在前端根路径放置 runtime.js，内容可为 `window.LUMINA_API="https://api.example.org/gateway";`。这个地址必须是运维信任的服务，不能来自 URL 参数。修改文档地址不会自动把现有登录凭证发送到另一域名。前端站点部署于域名根路径。CORS_ORIGINS 只添加受信任的精确源。跨站 Cookie 需 HTTPS、COOKIE_SECURE=true 和 COOKIE_SAMESITE=none，浏览器仍可能阻止第三方 Cookie，优先同站域名。远程配置禁用本机浏览器回调。
 - 数据库、缓存、媒体和官方凭证各使用独立卷。分离运行 API 和 Worker 时所有进程必须共享同一个实例的数据库、Redis、媒体存储和 SECRET。当前单机 Compose 不负责多机复制、高可用、SaaS 支付或跨地区合规。
 - Live 使用新的 STACK_PROJECT 与 STACK_MODE=lumina，重新执行 init 和 up。镜像须能下载并核验官方 CLI 与 Skill 1.0.3、支持目标 Linux 架构。远程用户通过 HTTPS 在「Lumina 账号」手动绑定个人官方 Key，不能复用本机 CLI 的浏览器授权。初装无管理员凭证时可先进入控制台绑定。保留 LIVE_WRITES=0，实际写入由 [持久化总开关](WRITE_CONTROL.md) 管理。请勿将 Mac 私有数据复制进镜像。
 

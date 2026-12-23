@@ -1,6 +1,5 @@
 """Read-only verification of two previously authorized local acceptance tasks."""
 
-import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -16,13 +15,7 @@ with httpx.Client(base_url=base, trust_env=False, timeout=30) as c:
         "/admin/login",
         json={
             "username": "admin",
-            "password": (
-                Path(".local/dev-admin")
-                if Path(".local/dev-admin").exists()
-                else Path(".local/admin-lumina")
-            )
-            .read_text()
-            .strip(),
+            "password": Path(".local/admin-lumina").read_text().strip(),
         },
     ).raise_for_status()
     for name in ("text", "image"):
@@ -49,11 +42,4 @@ with httpx.Client(base_url=base, trust_env=False, timeout=30) as c:
             ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-f", "null", "-"],
             check=True,
         )
-        print(
-            name,
-            tid,
-            len(download.content),
-            "bytes",
-            "SHA256",
-            hashlib.sha256(download.content).hexdigest(),
-        )
+        print(name, "download and decode passed")

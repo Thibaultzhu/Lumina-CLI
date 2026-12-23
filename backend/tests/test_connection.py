@@ -149,11 +149,15 @@ def test_independent_auth_commands(monkeypatch, tmp_path):
     ]
 
 
-def test_weak_login_local_only():
+def test_reject_legacy_override(monkeypatch, tmp_path):
+    value = uid()
+    (tmp_path / "dev-admin").write_text(value)
+    monkeypatch.setenv("LOCAL_ADMIN", "1")
+    monkeypatch.setattr("app.core.local", tmp_path)
     client = TestClient(app, client=(uid("mock-client"), 1234))
     assert (
         client.post(
-            "/admin/login", json=dict(username="admin", password="admin")
+            "/admin/login", json=dict(username="admin", password=value)
         ).status_code
         == 401
     )

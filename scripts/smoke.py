@@ -15,13 +15,7 @@ result = client.post(
     "/admin/login",
     json=dict(
         username="admin",
-        password=(
-            Path(".local/dev-admin")
-            if Path(".local/dev-admin").exists()
-            else Path(".local/admin-mock")
-        )
-        .read_text()
-        .strip(),
+        password=Path(".local/admin-mock").read_text().strip(),
     ),
 ).raise_for_status()
 client.headers.update({"X-CSRF": result.json()["csrf"]})

@@ -71,8 +71,6 @@ for name, cmd in commands.items():
         env = os.environ.copy()
         if name == "api" and sys.platform == "darwin":
             env["LOCAL_MAC"] = "1"
-            if Path(".local/dev-admin").is_file():
-                env["LOCAL_ADMIN"] = "1"
         if name == "web":
             env = {k: env[k] for k in ["PATH", "HOME", "API_PORT", "WEB_PORT"]}
         proc = subprocess.Popen(

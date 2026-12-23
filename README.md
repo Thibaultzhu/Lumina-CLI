@@ -45,12 +45,12 @@
 
 1. 在终端进入项目目录。当前 Mac 可运行 `cd "$HOME/Desktop/Lumina CLI"`。运行 `make doctor` 核对工具、端口和网络。
 2. 执行 `make setup && make dev`。首次创建 .env、Python 3.12 虚拟环境、npm 依赖、私有测试片、数据库、迁移和管理账号。等待两个 200。端口冲突时以启动输出为准。
-3. 管理员用户名为 `admin`。本机 Mac 开发环境存在 .local/dev-admin 时，Mock 与 Live 使用该私有文件配置的登录密码。新安装默认使用独立随机密码。仅在本机终端复制对应密码，用完清空剪贴板。
+3. 管理员用户名为 `admin`。本机 Mock 与 Live 分别使用各自的随机密码。升级后原开发密码覆盖不再生效。仅在本机终端复制对应密码，用完清空剪贴板。
 
 ```bash
-if test -f .local/dev-admin; then pbcopy < .local/dev-admin; else pbcopy < .local/admin-mock; fi
+pbcopy < .local/admin-mock
 # 仅 Live 控制台
-if test -f .local/dev-admin; then pbcopy < .local/dev-admin; else pbcopy < .local/admin-lumina; fi
+pbcopy < .local/admin-lumina
 ```
 
 4. 在 Playground 输入提示词，点击 Generate。选择 Image-to-video 后上传有权使用的 PNG 或 JPEG。Mock 按类型返回固定 MP4、合成 PNG 或 WAV。通过 History 和 Tasks 查看状态、时间线与结果。进入 API Keys 创建客户密钥，完整值只显示一次。

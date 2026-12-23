@@ -220,15 +220,6 @@ class Login(BaseModel):
 
 
 cookie = "lg_" + mode
-dev_password_hash = None
-if (
-    not deployment.remote
-    and env.get("LOCAL_MAC") == "1"
-    and env.get("LOCAL_ADMIN") == "1"
-):
-    from .core import local
-
-    dev_password_hash = passwords.hash((local / "dev-admin").read_text().strip())
 
 
 @app.post("/admin/login")
@@ -240,12 +231,7 @@ def login(p: Login, r: Request, response: Response):
         try:
             if not u or not u["enabled"]:
                 fail("LOGIN_FAILED", 401)
-            expected = u["password_hash"]
-            if dev_password_hash and u["username"] == "admin":
-                if not same_mac(r):
-                    fail("LOGIN_FAILED", 401)
-                expected = dev_password_hash
-            if not passwords.verify(expected, p.password):
+            if not passwords.verify(u["password_hash"], p.password):
                 fail("LOGIN_FAILED", 401)
         except VerificationError:
             fail("LOGIN_FAILED", 401)

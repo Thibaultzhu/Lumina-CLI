@@ -15,13 +15,7 @@ auth = c.post(
     "/admin/login",
     json={
         "username": "admin",
-        "password": (
-            Path(".local/dev-admin")
-            if Path(".local/dev-admin").exists()
-            else Path(".local/admin-lumina")
-        )
-        .read_text()
-        .strip(),
+        "password": Path(".local/admin-lumina").read_text().strip(),
     },
 ).raise_for_status()
 c.headers["X-CSRF"] = auth.json()["csrf"]
@@ -59,7 +53,7 @@ if sys.argv[2] == "estimate":
             )["id"]
         ]
     q = checked(c.post("/admin/estimate", json=p))
-    print("Estimate", q["estimate"], "Available", q["available"])
+    print("Estimate", q["estimate"])
     path.write_text(json.dumps(dict(body=p, quote=q)))
 else:
     v = json.loads(path.read_text())
@@ -82,4 +76,4 @@ else:
         v["id"] = result["id"]
         path.write_text(json.dumps({"id": v["id"]}))
     t = checked(c.get("/v1/videos/generations/" + v["id"]))
-    print(t["id"], t["status"], t["error"])
+    print(kind, t["status"])

@@ -1,5 +1,6 @@
 """Print counts only. Never display a matched secret."""
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -18,6 +19,12 @@ for config in configs:
 admins = list(Path(".local/stacks").glob("*/admin"))
 sensitive.extend(p.read_bytes().strip() for p in admins)
 sensitive.extend(p.read_bytes().strip() for p in Path(".local").glob("admin-*"))
+for credential in Path(".local/cli/.byteartist-cli/credentials").rglob("*.json"):
+    if credential.is_symlink():
+        raise SystemExit("Unexpected symlink in private credentials")
+    item = json.loads(credential.read_bytes())
+    if isinstance(item, dict) and item.get("apiKey"):
+        sensitive.append(item["apiKey"].encode())
 names = (
     subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
@@ -26,14 +33,56 @@ names = (
     .strip("\0")
     .split("\0")
 )
-assert not any(
-    n.startswith((".local/", ".env/", ".venv/")) or n == ".env" for n in names
-)
+
+
+def inspect(path, data, *, private_log=False):
+    if not private_log and re.search(rb"(?:vid|img|aud)_[0-9a-f]{24}\b", data):
+        raise SystemExit(f"Task identifier detected in {path}")
+    if any(not secret or secret in data for secret in sensitive):
+        raise SystemExit(f"Local secret detected in {path}")
+    for pattern in (
+        rb"lg_[A-Za-z0-9_-]{40,}",
+        rb"(?<![A-Za-z0-9])[a-zA-Z]{2}[-_][a-zA-Z0-9]{32}(?![a-zA-Z0-9])",
+        rb"(?i)[?&](?:sig|token|signature)=[A-Za-z0-9_%.-]{12,}",
+        rb"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        rb'(?i)["\x27]?api_?key["\x27]?\s*[:=]\s*["\x27][A-Za-z0-9_-]{24,}',
+    ):
+        if re.search(pattern, data):
+            raise SystemExit(f"Sensitive pattern detected in {path}")
+
+
+def check_name(path):
+    if (
+        set(path.parts) & {".local", ".venv", ".byteartist-cli", "credentials"}
+        or (path.name.startswith(".env") and path.name != ".env.example")
+        or path.suffix.lower()
+        in {".key", ".pem", ".sqlite", ".sqlite3", ".db", ".dump", ".p12", ".pfx"}
+    ):
+        raise SystemExit("Refusing a private path in Git")
+
+
+# The staged blob can differ from the working copy.
+for record in subprocess.check_output(["git", "ls-files", "--stage", "-z"]).split(
+    b"\0"
+):
+    if not record:
+        continue
+    header, name = record.split(b"\t", 1)
+    path = Path(name.decode())
+    check_name(path)
+    oid = header.split()[1].decode()
+    inspect(path, subprocess.check_output(["git", "cat-file", "blob", oid]))
+
 logs = [*Path(".local/mock").glob("*.log"), *Path(".local/lumina").glob("*.log")]
 for path in [*map(Path, names), *logs]:
+    if path not in logs:
+        check_name(path)
+    if path.is_symlink():
+        raise SystemExit("Unexpected symlink")
+    if not path.exists():
+        continue
     data = path.read_bytes()
-    assert all(s and s not in data for s in sensitive), path
-    assert not re.search(rb"lg_[A-Za-z0-9_-]{40,}", data), path
+    inspect(path, data, private_log=path in logs)
     if path in logs:
         assert not any(
             x in data

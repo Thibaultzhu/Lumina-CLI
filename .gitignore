@@ -15,3 +15,11 @@ __pycache__/
 .DS_Store
 test-results/
 playwright-report/
+.byteartist-cli/
+credentials/
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.p12
+*.pfx

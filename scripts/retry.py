@@ -10,13 +10,7 @@ auth = c.post(
     "/admin/login",
     json={
         "username": "admin",
-        "password": (
-            Path(".local/dev-admin")
-            if Path(".local/dev-admin").exists()
-            else Path(".local/admin-lumina")
-        )
-        .read_text()
-        .strip(),
+        "password": Path(".local/admin-lumina").read_text().strip(),
     },
 ).raise_for_status()
 c.headers["X-CSRF"] = auth.json()["csrf"]

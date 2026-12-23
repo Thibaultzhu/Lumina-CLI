@@ -1,12 +1,7 @@
 import { test, expect, Page } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 const secret = (kind: string) =>
-  readFileSync(
-    existsSync("../.local/dev-admin")
-      ? "../.local/dev-admin"
-      : "../.local/admin-" + kind,
-    "utf8",
-  ).trim();
+  readFileSync("../.local/admin-" + kind, "utf8").trim();
 async function login(p: Page, kind = "mock") {
   await p.goto("/");
   await p.getByLabel("Password").fill(secret(kind));
