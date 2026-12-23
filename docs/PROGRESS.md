@@ -58,3 +58,9 @@
 - PASSED 新增 make install 和 make test-install，向导复用服务端 URL 规则。回环 Mock 私有实例、双域内部 CA 的 Mock SaaS 实例实测安装和复用。增加已有配置及缺卷保护。
 - PASSED [用户手册](USER_MANUAL.md)、[部署手册](DEPLOYMENT.md)、[部署提示词](DEPLOYMENT_PROMPT.md) 已接入 README。零提交示例、备份、空库恢复验证见[报告](TEST_REPORT.md)。
 - NOT RUN 公网发布、生产 ACME、实际内网开放、已有生产反代切换及任何 Live 调用。
+
+## 新客户首次交付验收
+
+- PASSED 从 GitHub main 的 57cc29c 全新克隆，未复用开发项目配置、账号、浏览器会话和数据卷。独立 Mock 主机名、内部 CA、Chrome 注册及模型权限、任务下载和重启通过。
+- PASSED 增加隔离 Chrome 验收脚本，补全 .test 访问、可选依赖和错误码说明。隐私检查支持只有向导实例的全新源码目录。
+- NOT RUN 独立 Linux、真实公网、正式证书与 Live。详细边界见[验收报告](TEST_REPORT.md)。

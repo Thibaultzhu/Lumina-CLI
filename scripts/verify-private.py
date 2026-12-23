@@ -6,8 +6,17 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-values = dotenv_values(".env")
-sensitive = [values[k].encode() for k in ["PG_PASSWORD", "REDIS_PASSWORD", "SECRET"]]
+configs = [*Path(".local/stacks").glob("*/.env")]
+if Path(".env").is_file():
+    configs.append(Path(".env"))
+sensitive = []
+for config in configs:
+    values = dotenv_values(config)
+    sensitive.extend(
+        values[k].encode() for k in ["PG_PASSWORD", "REDIS_PASSWORD", "SECRET"]
+    )
+admins = list(Path(".local/stacks").glob("*/admin"))
+sensitive.extend(p.read_bytes().strip() for p in admins)
 sensitive.extend(p.read_bytes().strip() for p in Path(".local").glob("admin-*"))
 names = (
     subprocess.check_output(
@@ -39,8 +48,9 @@ for path in [*map(Path, names), *logs]:
             ]
         ), path
 for path in [
-    Path(".env"),
-    Path(".local"),
+    *configs,
+    *admins,
+    *Path(".").glob(".local"),
     *Path(".local").glob("admin-*"),
     *Path(".local/cli/.byteartist-cli/credentials").rglob("*"),
 ]:

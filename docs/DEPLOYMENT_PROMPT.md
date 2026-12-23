@@ -86,6 +86,14 @@ ACCEPTANCE=检查健康和 OpenAPI，无密钥则跳过需认证的步骤
 ENTRY=4，示例 WEB=https://app.example.org、API=https://api.example.org/gateway。核对真实地址。生成片段后说明放入哪个 TLS server，保留原证书、续期、访问控制和限流。仅在明确授权后先备份、测试语法，再按原方式重载。核查 /gateway/openapi.json 和 /gateway/ready，避免二次添加前缀。代理尚未配置时报告内部健康及外部待完成。
 ```
 
+### 新客户完整验收（仅限明确批准的独立 Mock）
+
+```text
+完整验收必须在独立的新克隆和新实例执行。先确认已获私有仓库读取权限，记录远端 main 的 SHA、系统和工具版本、工作树状态，保留首次安装结果。不要复用其他实例的配置、数据、密钥、虚拟环境或浏览器会话。允许使用本机 Docker 引擎和公共镜像缓存，说明是否完全冷启动。
+选择 ENTRY=5、PROVIDER=1、REGISTRATION=2 和独立后缀。按部署手册第 5 种入口验证证书与回环端口。等安装完成再读取证书路径。检查 Node.js 22、npm 和 Google Chrome，在全新目录执行 npm --prefix frontend ci --no-audit --no-fund。需要人工体验可用 node frontend/acceptance.mjs rehearsal --open，替换为实际后缀。
+只有用户明确允许创建模拟账号、临时 Key 及模拟任务时，才执行 node frontend/acceptance.mjs rehearsal --mock。若同时批准停止及重启本测试实例，用 --mock-restart 替换 --mock。核对权限拒绝、任务下载、撤销状态和重启持久化。若未获准，停在无消耗检查，报告未测。遇到错误记录阶段，禁止输出密码、Key 和签名链接。记录测试账号及任务保留情况，按授权停止测试实例，保留卷。不得用此流程操作 Live。分别报告本机模拟、真实 Linux、正式证书及官方验证的范围。
+```
+
 ### 本地 HTTPS 演练
 
 ```text

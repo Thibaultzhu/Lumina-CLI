@@ -512,9 +512,19 @@ def launch(folder, p):
                 f.write(cert.stdout)
         if root.read_text() != cert.stdout:
             raise SystemExit("内部证书已变化，请检查数据卷，未覆盖旧证书。")
-        print("演练域名仅指向回环，未改 hosts 或系统信任。验证命令")
         print(
-            f'curl --noproxy "*" --cacert {root} --resolve api.lumina.test:{p["port"]}:127.0.0.1 {p["api"]}/ready'
+            "演练仅映射回环，普通浏览器不能直接解析或信任 .test。未修改 hosts 或系统信任。"
+        )
+        if p["mode"] == "mock":
+            print(
+                "如需浏览器演练，请按 docs/DEPLOYMENT.md 第 5 种入口准备 Chrome 与 Node，执行"
+            )
+            print(
+                f"node frontend/acceptance.mjs {folder.name[len('lumina-') :]} --open"
+            )
+        print("终端验证命令")
+        print(
+            f'curl -q --noproxy "*" --cacert {root} --resolve api.lumina.test:{p["port"]}:127.0.0.1 {p["api"]}/ready'
         )
     if p["kind"] == "4":
         print(

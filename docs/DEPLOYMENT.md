@@ -78,7 +78,34 @@ Web 仅映射回环地址，API 走相同站点。适合个人体验和手册练
 curl -q --noproxy "*" --cacert .local/stacks/lumina-rehearsal/root.crt --resolve api.lumina.test:8443:127.0.0.1 https://api.lumina.test:8443/ready
 ```
 
-在有项目虚拟环境及 httpx 的开发机，可选运行 `.venv/bin/python scripts/check-install.py rehearsal`。仅用于专用的 5 号 Mock 实例，签发并撤销临时 Key，创建一个模拟任务并读取签名文件。不会调用官方。普通安装无需运行。
+**要在浏览器里打开演练站点**，普通浏览器直接访问 .test 会遇到域名和信任问题。可选装 Google Chrome、Node.js 22 和 npm，在项目根目录执行以下命令。只支持方式 5 的 Mock 实例。示例后缀 rehearsal 需换成你安装时输入的后缀。npm ci 仅在全新克隆或可以重新安装前端依赖时执行。
+
+```bash
+npm --prefix frontend ci --no-audit --no-fund
+node frontend/acceptance.mjs rehearsal --open
+```
+
+脚本用实例根证书验证两个域名的 TLS 连接，再将这两个公钥和回环映射限定在隔离 Chrome 进程。窗口仅用于此演练，不复用日常浏览器的 Cookie。不自动填密码或发起生成。关闭窗口退出。外部 CDN 资源可能不可用。若没有 Node 和 Chrome，可以改用入口 1 的独立 Mock 实例练习网页版，入口 5 仍可用上面的 curl 检查。
+
+**可选客户验收** 需要专用、开放注册的方式 5 Mock 实例和上面的前端依赖。仅在批准创建模拟账号、临时 Key、视频和图片任务后选择以下一条。不要在正在提供服务的实例执行。
+
+```bash
+node frontend/acceptance.mjs rehearsal --mock
+# 另获准停机并重启同一实例时，改用下面一条
+node frontend/acceptance.mjs rehearsal --mock-restart
+```
+
+成功显示 PASS isolated Mock。验证管理员登录、个人注册绑定、重新登录、模型与密钥范围、三种语言示例地址、音频校验、视频和图片任务、跨工作区拒绝及签名下载。重启版在下载后停止并同名复用，重新读取原任务，再登录并撤销 Key。账号与任务作为验收记录留在独立卷内。若中断，检查临时密钥撤销状态并停止专用实例。首次启动前不要抢先运行 curl，应等到打印验证命令和证书路径。
+
+可另测签名 MP4 的 Python 脚本。新克隆没有 .venv，若已有项目环境请勿覆盖。以下仅用于专用 Mock 测试，创建一个视频任务并撤销测试 Key。
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install httpx
+.venv/bin/python scripts/check-install.py rehearsal
+```
+
+普通部署无需以上可选工具。仅验证健康时无需创建任何账号、Key 或任务。
 
 ## 第四步　登录和验收
 

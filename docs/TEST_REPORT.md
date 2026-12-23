@@ -135,3 +135,14 @@ Local MVP Complete。Live Integration Verified 限本机 Seedance 2.0 Mini 单�
 | PASSED | 使用手册 Python 示例直接经本机 Mock HTTP 运行。仅允许图片的临时 Key 校验 valid=true、submitted=false，音频详情返回 404，随后撤销。README 与三份手册的相对链接和 Bash 代码块做静态检查 |
 | PASSED | 部署手册备份流程在 HTTPS Mock 项目执行，检查数据库清单、实例、私有媒体与 Caddy 归档。在同一隔离 Postgres 新建空库并恢复，读到两条模拟任务。原实例同名重启通过 |
 | NOT RUN | 真实内网监听、外部出口 IP 查询、公网 DNS/端口、正式 ACME 申请或续期、现网 Nginx 改动、跨机切换、Linux Live 和浏览器全套 E2E。本轮未发起官方上传、估算或生成 |
+
+## 客户视角首轮记录
+
+首次基线为私有 GitHub main 57cc29cbe4a0faaa08c1f2d24ea554a15939f0ed。Mac arm64、Docker Desktop Linux 容器、Engine 28.5.2、Compose 2.40.3、Python 3.9.6、Make 3.81、Git 2.50.1。使用宿主已有工具、GitHub 仓库读取权限和 Docker 镜像缓存。新目录、新项目名、新卷，无根 .env，未复制开发栈依赖、CLI、登录态或私有数据。没有做无缓存构建。
+
+- PASSED 按提示词与部署手册运行 make install，选择 Mock、开放注册、本地双域 HTTPS。无需改配置。9 个容器，所有宿主映射在回环。首次构建等待期间提前运行 curl 返回 77，向导完成后用实例 CA 和 --resolve 得到六项 ready。未修改系统解析和信任。
+- BLOCKED 首次文档路径只提供 curl 检查，默认浏览器无法直接使用测试域名与内部 CA。Python 检查依赖初始不存在的 .venv。部署专用克隆运行隐私检查时缺根 .env。均保留为首次交付缺口。
+- PASSED 修复后另装前端依赖和 Python 测试依赖，未复用开发项目。Chrome 各会话独立。管理员登录、普通用户注册、模拟绑定、重新登录、拒绝访问管理员控制、个人签发图片 Key、三种校验示例地址和模型 OpenAPI 示例实发校验通过。音频详情 404，视频校验 422 MODEL_UNAVAILABLE，图片校验 valid 且未提交。测试初版误以为校验必为 403 或 404，已按契约断言错误码。
+- PASSED Playground 首轮导航等待不足导致验收脚本超时。等待新页面就绪、填写音频输入后校验通过。Playground 模拟视频、API 模拟图片、跨工作区禁止读取、无签名拒绝、签名 PNG 下载通过。停机重启后原账号、密钥、任务、下载和根证书可用，撤销后 401。独立 Python 脚本验证签名 MP4。测试账号和记录保留在本次专用卷，早期中断产生的测试 Key 不用于其他实例。
+- PASSED make test-install 11 项，IP 分类、DNS 故障和生产反代配置仅模拟。实际 TLS 通过内部 CA 校验域名，临时 Chrome 仅为两个经验证的公钥配置例外。未测试系统默认信任。未逐一执行三种语言的复制示例。
+- NOT RUN 独立 Linux 实机、外部 DNS、真实 NAT、正式证书申请或续期、Live 绑定、上传、估算、生成及压测。
