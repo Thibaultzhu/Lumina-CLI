@@ -1,5 +1,45 @@
 # Lumina API Gateway
 
+通过一套 REST API 和网页控制台接入视频、图片、音频模型。每位用户绑定自己的 Lumina 账号，给应用签发独立的 Gateway API Key。网关负责权限、用量、异步任务和结果交付。
+
+## 系统架构
+
+```mermaid
+flowchart TB
+    UI["React 控制台与 Playground<br/>Nginx 或 Vite · 会话 + CSRF"] --> API
+    App["客户应用<br/>Gateway API Key"] --> API
+    API["FastAPI 网关 · 工作区隔离<br/>授权 · 参数校验 · 预算"]
+    API <--> DB[("PostgreSQL<br/>模型快照 · 任务 · 用量")]
+    API <--> C[("Redis<br/>会话 · 限流 · 报价")]
+    DB --> D["Dispatch · 同步与调度"]
+    D --> R["Redis 队列 · 任务 ID 与版本"]
+    R --> S["Submit<br/>复核与提交"]
+    R --> P["Poll<br/>查询进度"]
+    R --> A["Asset<br/>下载与校验"]
+    S --> Provider["Provider · 按实例选择"]
+    P --> Provider
+    Provider --> Mock["MockProvider<br/>本地模拟媒体"]
+    Provider --> Live["LuminaProvider<br/>隔离 CLI → 官方平台"]
+    A --> Files[("私有文件存储")]
+    Files --> Download["5 分钟签名下载"]
+    classDef api fill:#e6f0ff,stroke:#4278b9,color:#173c70
+    classDef worker fill:#e2f5ed,stroke:#39846a,color:#164f42
+    classDef storage fill:#fff2dc,stroke:#b78436,color:#61420f
+    class UI,App,API api
+    class D,S,P,A worker
+    class DB,C,R,Files storage
+```
+
+图中两处 Redis 表示同一实例的不同用途。Worker 将状态写回 PostgreSQL，再由 Dispatch 分发下一步。一个实例只使用一个 Provider。公网或分域部署可在 Web 和 API 前使用 Caddy 或已有 HTTPS 反向代理。
+
+| 想了解什么 | 从哪里开始 |
+|---|---|
+| 组件职责、数据保存位置、部署边界 | [系统设计](docs/ARCHITECTURE.md) |
+| 账号绑定后，模型、表单和文档如何同步 | [模型同步](docs/ARCHITECTURE.md#sync) |
+| 什么操作只校验，什么操作会提交 | [参数校验与授权](docs/ARCHITECTURE.md#validate) |
+| 生成、重试、扣账和下载如何衔接 | [异步生成与交付](docs/ARCHITECTURE.md#delivery) |
+| 每个 HTTP 接口需要什么身份、会读写什么 | [完整接口索引](docs/ROUTES.md) · [请求与响应约定](docs/API_CONTRACT.md) |
+
 ## 首次安装
 
 在项目根目录执行 `make install`，按中文提示启动独立 Docker 实例，无需编辑 .env。默认仅在本机运行 Mock。已有向导实例输入同一后缀即可重跑。

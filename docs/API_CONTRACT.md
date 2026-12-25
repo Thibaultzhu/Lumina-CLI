@@ -1,5 +1,7 @@
 # Gateway API v1
 
+[按方法、路径和角色查询全部接口](ROUTES.md) · [查看业务流程与任务状态](ARCHITECTURE.md)
+
 ## 0.5 公开地址与同步
 
 GET /admin/deployment 返回 api_url、allowed、web、sync_seconds 和 version。仅平台管理员可访问。PATCH 同一路径提交 api_url、sync_seconds 和读取时的 version，需 X-CSRF。地址必须在部署信任列表内，周期为 60 至 604800 的整数秒，并发覆盖返回 409。写入后服务端立即生效，控制台轮询更新。已签发 URL 在原地址按原有效期使用，切换时保留原入口至少 5 分钟。

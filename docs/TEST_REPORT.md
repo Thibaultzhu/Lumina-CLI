@@ -149,3 +149,9 @@ Local MVP Complete。Live Integration Verified 限本机 Seedance 2.0 Mini 单�
 
 - PASSED 隔离 Mock 后端 81 项，安装向导 11 项，前端类型检查和 ESLint。管理员独立密码登录及退出验证通过。未执行 Live 生成、预估或上传。
 - PASSED 工作树、暂存区及本机服务日志隐私检查。历史版本另行检查，不在报告中保存命中值或扫描原文。
+
+## 架构文档校验
+
+- PASSED 静态核对 FastAPI 路由与接口索引。51 项方法、路径和身份分类一致，包含 GET 30、POST 13、PATCH 6、DELETE 2。身份分类检查覆盖类型依赖及平台、会话、签名特例。
+- PASSED README 与架构文档共 5 张 Mermaid 图通过本地 Chrome 明暗主题渲染检查。README、架构、接口索引与协议文档中的 60 个相对链接及锚点检查通过。
+- NOT RUN 本次仅改文档，未逐个发起 HTTP 请求，未上传、估算或生成。
