@@ -45,7 +45,9 @@ test("isolated Docker · cross-origin console, trusted public URL and generated 
         r.url() === api + "/admin/deployment" &&
         r.request().method() === "PATCH",
     );
-    await page.getByRole("button", { name: "保存部署设置" }).click();
+    await page
+      .getByRole("button", { name: "Save deployment settings" })
+      .click();
     expect((await result).status()).toEqual(200);
     await expect(select).toHaveValue(url);
   }
@@ -56,7 +58,7 @@ test("isolated Docker · cross-origin console, trusted public URL and generated 
       page.getByRole("link", { name: "OpenAPI", exact: true }),
     ).toHaveAttribute("href", cloud + "/swagger");
     for (const lang of ["校验 Python", "校验 Node.js", "校验 cURL"]) {
-      await page.getByLabel("调用示例").selectOption(lang);
+      await page.getByLabel("API examples").selectOption(lang);
       await expect(
         page
           .locator("pre")
@@ -67,7 +69,7 @@ test("isolated Docker · cross-origin console, trusted public URL and generated 
     await page.getByRole("link", { name: "Models", exact: true }).click();
     const box = page.locator(".schema-box").first();
     await box.locator("summary").click();
-    await box.getByText("Request Example").click();
+    await box.getByText("Request Example", { exact: true }).click();
     for (const lang of [
       "校验 Python",
       "校验 Node.js",
@@ -75,7 +77,7 @@ test("isolated Docker · cross-origin console, trusted public URL and generated 
       "生成 Node.js",
       "生成 cURL",
     ]) {
-      await box.getByLabel("示例格式").selectOption(lang);
+      await box.getByLabel("Example format").selectOption(lang);
       await expect(box.locator("pre")).toContainText(cloud);
     }
     expect([...new Set(requests)]).toEqual([api]);

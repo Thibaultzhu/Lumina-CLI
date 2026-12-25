@@ -44,9 +44,13 @@ flowchart TB
 | 生成、重试、扣账和下载如何衔接 | [异步生成与交付](docs/ARCHITECTURE.md#delivery) |
 | 每个 HTTP 接口需要什么身份、会读写什么 | [完整接口索引](docs/ROUTES.md) · [请求与响应约定](docs/API_CONTRACT.md) |
 
+## 界面语言
+
+登录页与控制台顶部可选择「自动」「简体中文」或「English」。自动模式按浏览器偏好顺序选择中文或英文，均不匹配时使用英文。安装向导默认跟随系统语言。在任意输入提示处单独输入 `/zh`、`/en` 或 `/auto` 并回车，可切换语言并重新显示当前问题。
+
 ## 首次安装
 
-在项目根目录执行 `make install`，按中文提示启动独立 Docker 实例，无需编辑 .env。默认仅在本机运行 Mock。已有向导实例输入同一后缀即可重跑。
+在项目根目录执行 `make install`，按提示启动独立 Docker 实例，无需编辑 .env。默认仅在本机运行 Mock。已有向导实例输入同一后缀即可重跑。
 
 - [系统使用手册](docs/USER_MANUAL.md) 涵盖登录、连接、Playground、密钥、无消耗练习和管理员权限。
 - [独立部署手册](docs/DEPLOYMENT.md) 说明环境、五种入口、证书、备份及恢复。

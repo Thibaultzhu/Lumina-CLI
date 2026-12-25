@@ -86,7 +86,7 @@ test("desktop · navigation, creation, playback, failures, audit", async ({
     await p.locator("nav").getByText(title, { exact: true }).click();
     await expect(p.getByText(item, { exact: true }).first()).toBeVisible();
   }
-  await p.getByLabel("Language").click();
+  await p.getByLabel("Language").selectOption("zh");
   await expect(p.getByText("生成工作台")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -182,8 +182,8 @@ test("dynamic Mock image and audio jobs", async ({ page: p }) => {
     await p
       .locator("textarea[aria-label=" + field + "]")
       .fill("Only a deterministic local fixture.");
-    await p.getByText("本地校验", { exact: true }).click();
-    await expect(p.getByText(/本地校验通过/)).toBeVisible();
+    await p.getByText("Validate locally", { exact: true }).click();
+    await expect(p.getByText(/Local validation passed/)).toBeVisible();
     await p.getByRole("button", { name: "Generate", exact: true }).click();
     await expect(p.locator(".detail " + tag)).toBeVisible({ timeout: 15000 });
   }
@@ -201,8 +201,8 @@ test("live catalog and local checks only", async ({ page: p }) => {
   await p
     .locator("textarea[aria-label=prompt]")
     .fill("Only testing the local schema");
-  await p.getByText("本地校验", { exact: true }).click();
-  await expect(p.getByText(/本地校验通过/)).toBeVisible();
+  await p.getByText("Validate locally", { exact: true }).click();
+  await expect(p.getByText(/Local validation passed/)).toBeVisible();
   const speech = picker.locator("option").filter({ hasText: "Seed Speech" });
   await picker.selectOption((await speech.getAttribute("value")) as string);
   await expect(p.locator("select[aria-label=voice_id]")).toHaveValue("");
@@ -215,17 +215,17 @@ test("personal signup, mock binding, scoped API key and disconnect", async ({
   page: p,
 }) => {
   await p.goto("/");
-  await p.getByRole("button", { name: "创建个人账号" }).click();
+  await p.getByRole("button", { name: "Create personal account" }).click();
   await p.getByLabel("Username").fill("member_" + Date.now());
   await p.getByLabel("Password").fill(crypto.randomUUID());
-  await p.getByText("创建账号并继续", { exact: true }).click();
-  await p.getByRole("button", { name: "连接模拟账号" }).click();
-  await expect(p.getByRole("heading", { name: /Mock · 本地模拟/ })).toBeVisible(
-    {
-      timeout: 9000,
-    },
-  );
-  await p.getByText("创建 Gateway Key", { exact: true }).click();
+  await p.getByText("Create account and continue", { exact: true }).click();
+  await p.getByRole("button", { name: "Connect mock account" }).click();
+  await expect(
+    p.getByRole("heading", { name: /Mock · Local simulation/ }),
+  ).toBeVisible({
+    timeout: 9000,
+  });
+  await p.getByText("Create Gateway Key", { exact: true }).click();
   await p.getByRole("button", { name: "Create key" }).click();
   await p.getByPlaceholder("My integration").fill("Personal test");
   await p.getByText("Issue key").click();
@@ -234,10 +234,10 @@ test("personal signup, mock binding, scoped API key and disconnect", async ({
   await p.getByText("Done", { exact: true }).click();
   const headers = { Authorization: "Bearer " + key };
   expect((await p.request.get("/v1/models", { headers })).status()).toBe(200);
-  await p.locator("nav").getByText("Lumina 账号").click();
+  await p.locator("nav").getByText("Lumina account").click();
   p.once("dialog", (dialog) => dialog.accept());
-  await p.getByRole("button", { name: "解绑" }).click();
-  await expect(p.getByText("尚未绑定")).toBeVisible();
+  await p.getByRole("button", { name: "Disconnect" }).click();
+  await expect(p.getByText("Not connected")).toBeVisible();
   expect((await p.request.get("/v1/models", { headers })).status()).toBe(401);
 });
 
@@ -248,20 +248,22 @@ test("local admin and Live binding instructions without authorization", async ({
   await p.goto("http://127.0.0.1:13001/");
   await p.getByLabel("Password").fill(secret("lumina"));
   await p.getByRole("button", { name: "Sign in" }).click();
-  await p.locator("nav").getByText("Lumina 账号").click();
+  await p.locator("nav").getByText("Lumina account").click();
   await expect(
-    p.getByRole("link", { name: "获取 Lumina API Key" }),
+    p.getByRole("link", { name: "Get Lumina API Key" }),
   ).toHaveAttribute("href", "https://ai.byteplus.com/lumina/en/keys", {
     timeout: 20000,
   });
   await expect(
-    p.getByRole("button", { name: "一键连接 Lumina" }),
+    p.getByRole("button", { name: "Connect to Lumina" }),
   ).toBeEnabled();
-  await expect(p.getByLabel("Lumina 官方 API Key")).toHaveAttribute(
+  await expect(p.getByLabel("Official Lumina API Key")).toHaveAttribute(
     "type",
     "password",
   );
-  await expect(p.getByRole("button", { name: "验证并绑定" })).toBeEnabled();
+  await expect(
+    p.getByRole("button", { name: "Verify and connect" }),
+  ).toBeEnabled();
 });
 
 test("administrator control panel is read-only on initial navigation", async ({
@@ -275,11 +277,13 @@ test("administrator control panel is read-only on initial navigation", async ({
   });
   await p.getByRole("link", { name: "Write access" }).click();
   await expect(
-    p.getByRole("heading", { name: "Mock 写入总开关" }),
+    p.getByRole("heading", { name: "Mock write gate" }),
   ).toBeVisible();
-  await expect(p.getByLabel("日额度")).toBeVisible();
-  await expect(p.getByLabel("API 写入")).toBeChecked();
-  await expect(p.getByLabel("最大并发")).toBeVisible();
-  await expect(p.getByRole("button", { name: "保存用户权限" })).toBeVisible();
+  await expect(p.getByLabel("Daily budget")).toBeVisible();
+  await expect(p.getByLabel("API writes")).toBeChecked();
+  await expect(p.getByLabel("Maximum concurrency")).toBeVisible();
+  await expect(
+    p.getByRole("button", { name: "Save user permissions" }),
+  ).toBeVisible();
   expect(writes).toEqual([]);
 });

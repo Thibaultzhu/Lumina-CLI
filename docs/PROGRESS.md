@@ -78,3 +78,8 @@
 ## GitHub 双语文档
 
 - PASSED 保留中文默认首页和中文开发主提示词原文，新增 [English README](../README.en.md)、[英文部署提示词](en/DEPLOYMENT_PROMPT.md) 和 [英文开发主提示词](../Lumina_API_Gateway_Codex_Master_Prompt.en.md)。英文路径覆盖安装、使用、架构、接口和模型矩阵。矩阵生成器保留语言切换入口。
+
+## 控制台与安装向导双语
+
+- PASSED 登录与注册、工作区、个人连接、管理后台、Playground、模型参数与文档、任务和用量支持自动、简体中文、英文。按浏览器语言偏好匹配，手动选择按站点记忆。语言切换不重载页面。
+- PASSED 向导按系统区域设置选择语言，支持 LUMINA_LANG 启动指定和 /zh、/en、/auto 中途切换。原有确认词、部署配置和授权策略保留。更新两种语言的首页、部署提示词和使用说明。

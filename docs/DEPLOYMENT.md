@@ -30,6 +30,8 @@ cd Lumina-CLI
 make install
 ```
 
+安装向导默认跟随系统语言。在任意输入提示处单独输入 `/zh`、`/en` 或 `/auto` 并回车，可切换语言并重新显示当前问题。也可直接运行 `LUMINA_LANG=zh make install` 或 `LUMINA_LANG=en make install`。自动识别依次读取 LC_ALL、LC_MESSAGES、LANG。三者均未设置时，在 Mac 上尝试读取系统首选语言。中文环境使用简体中文，其他环境使用英文。切换只影响本次向导，不修改部署配置或浏览器偏好。确认词始终为 `y`、`LAN` 或 `PUBLIC`，切换语言不代表同意启动。
+
 如果只缺 Make，可以直接执行 `python3 scripts/install.py`。默认回车选择括号内的选项，最后一步必须输入确认词。首次构建可能需要几分钟。
 
 | 按顺序回答 | 第一次建议 | 含义 |

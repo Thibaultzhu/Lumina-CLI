@@ -143,6 +143,45 @@ class Installer(unittest.TestCase):
             runner.return_value.returncode = 0
             folder = Path(tmp) / "test"
             w.save(folder, p)
-            with self.assertRaisesRegex(SystemExit, "证书"):
+            with (
+                patch.object(w, "language", "zh"),
+                self.assertRaisesRegex(SystemExit, "证书"),
+            ):
                 w.launch(folder, p)
             w.launch(folder, w.load(folder))
+
+    def test_system_locale(self):
+        for env, result in [
+            ({"LANG": "zh_CN.UTF-8"}, "zh"),
+            ({"LANG": "en_US", "LC_MESSAGES": "zh-Hant"}, "zh"),
+            ({"LANG": "zh_CN", "LC_ALL": "C.UTF-8"}, "en"),
+            ({"LANG": "fr_FR"}, "en"),
+        ]:
+            with patch.dict(w.os.environ, env, clear=True):
+                self.assertEqual(w.system_language(), result)
+
+    def test_switch_while_confirming(self):
+        with (
+            patch.object(w, "language", "auto"),
+            patch.object(w, "system_language", return_value="zh"),
+            patch("builtins.input", side_effect=["/en", "/zh", "/auto", ""]) as prompt,
+        ):
+            self.assertEqual(w.ask(("Confirm", "确认"), "n"), "n")
+            self.assertEqual(
+                [call.args[0].split()[0] for call in prompt.call_args_list],
+                ["确认", "Confirm", "确认", "确认"],
+            )
+            self.assertEqual(w.language, "auto")
+
+    def test_language_independent_config(self):
+        with (
+            patch.object(w, "language", "en"),
+            patch.object(w, "free", return_value=28001),
+        ):
+            english = plan("", "", "", "")
+            self.assertEqual(english, plan("/zh", "", "", "/en", "", ""))
+            with (
+                self.assertRaisesRegex(SystemExit, "LAN HTTP"),
+                patch.object(w, "addresses", return_value=[]),
+            ):
+                plan("2", "1", "2")

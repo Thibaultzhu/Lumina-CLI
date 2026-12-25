@@ -26,16 +26,16 @@ cd Lumina-CLI
 make install
 ```
 
-For an existing checkout start in the directory containing Makefile. If Make is missing, use `python3 scripts/install.py`. The wizard is in Chinese. Press Enter for the displayed default. The final prompt defaults to cancel.
+For an existing checkout start in the directory containing Makefile. If Make is missing, use `python3 scripts/install.py`. The wizard follows the system locale. At any prompt, enter `/en`, `/zh` or `/auto` on its own line to switch languages and repeat that question. To force a language from startup run `LUMINA_LANG=en make install` or `LUMINA_LANG=zh make install`. Auto checks LC_ALL, LC_MESSAGES and LANG in order, then macOS preferred languages if none are set. Chinese locales select Simplified Chinese. All others use English. Your choice applies to this wizard run only. Switching never approves deployment or changes confirmation tokens. Press Enter for the displayed default. The final prompt defaults to cancel.
 
 | Prompt in order | What to enter | Example |
 |---|---|---|
-| 实例名后缀 | Unique suffix, 1–31 characters. Lowercase letters, digits and hyphens. Start with a letter or digit | demo |
-| 运行模式 | 1 Mock, 2 real Lumina with writes initially disabled in a new database | 1 |
-| 注册策略 | 1 private with registration disabled, 2 SaaS with self-registration | 1 |
-| 入口类型 | 1 local, 2 LAN HTTP, 3 public HTTPS, 4 existing proxy, 5 local HTTPS rehearsal | 1 |
-| 访问端口 | Free port 1024–65535 for options 1, 2 or 5 | 8080 |
-| 确认启动 | Check the summary. Enter y for local, existing proxy or rehearsal. LAN and PUBLIC have separate confirmations | y |
+| Instance suffix | Unique suffix, 1–31 characters. Lowercase letters, digits and hyphens. Start with a letter or digit | demo |
+| Provider | 1 Mock, 2 real Lumina with writes initially disabled in a new database | 1 |
+| Registration | 1 private with registration disabled, 2 SaaS with self-registration | 1 |
+| Entry point | 1 local, 2 LAN HTTP, 3 public HTTPS, 4 existing proxy, 5 local HTTPS rehearsal | 1 |
+| Access port | Free port 1024–65535 for options 1, 2 or 5 | 8080 |
+| Confirm startup | Check the summary. Enter y for local, existing proxy or rehearsal. LAN and PUBLIC have separate confirmations | y |
 
 For a first trial enter **demo → 1 → 1 → 1 → 8080 → y**. Use another free port if needed. Expect a build, container health checks, readiness and endpoint verification. Use the printed addresses. Only the example above uses http://127.0.0.1:8080 by default.
 

@@ -107,7 +107,10 @@ async function main() {
     ],
   });
   const start = async () => {
-    const page = await browser.newPage({ serviceWorkers: "block" });
+    const page = await browser.newPage({
+      locale: action === "--open" ? undefined : "en-US",
+      serviceWorkers: "block",
+    });
     await page.route("**/*", (route) =>
       [web, api].includes(new URL(route.request().url()).origin)
         ? route.continue()
@@ -120,11 +123,15 @@ async function main() {
   const open = async (user, pass, signup = false) => {
     const page = await start();
     if (signup)
-      await page.getByRole("button", { name: "创建个人账号" }).click();
+      await page
+        .getByRole("button", { name: "Create personal account" })
+        .click();
     await page.getByLabel("Username").fill(user);
     await page.getByLabel("Password").fill(pass);
     await page
-      .getByRole("button", { name: signup ? "创建账号并继续" : "Sign in" })
+      .getByRole("button", {
+        name: signup ? "Create account and continue" : "Sign in",
+      })
       .click();
     await page.locator("nav").waitFor();
     return page;
@@ -149,8 +156,10 @@ async function main() {
     check((await session(admin, "/admin/control")) === 200);
     step("signup and personal Mock sync");
     let page = await open(name, password, true);
-    await page.getByRole("button", { name: "连接模拟账号" }).click();
-    await page.getByRole("heading", { name: /Mock · 本地模拟/ }).waitFor();
+    await page.getByRole("button", { name: "Connect mock account" }).click();
+    await page
+      .getByRole("heading", { name: /Mock · Local simulation/ })
+      .waitFor();
     check((await session(page, "/admin/control")) === 403);
     await page.close();
     step("fresh login and scoped Key");
@@ -187,7 +196,7 @@ async function main() {
     step("model docs and examples");
     await visit(page, "API Documentation");
     for (const lang of ["校验 Python", "校验 Node.js", "校验 cURL"]) {
-      await page.getByLabel("调用示例").selectOption(lang);
+      await page.getByLabel("API examples").selectOption(lang);
       await page
         .locator("pre")
         .filter({ hasText: api + "/v1/generations/validate" })
@@ -216,9 +225,9 @@ async function main() {
       );
     await pick("mock-audio");
     await page.locator("textarea[aria-label=text]").fill("Hello");
-    await page.getByText("本地校验", { exact: true }).click();
+    await page.getByText("Validate locally", { exact: true }).click();
     await page
-      .getByText(/本地校验通过/)
+      .getByText(/Local validation passed/)
       .first()
       .waitFor();
     await pick("mock-video");

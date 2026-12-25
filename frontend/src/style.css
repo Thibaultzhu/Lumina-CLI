@@ -972,3 +972,27 @@ video {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+.language-picker select {
+  font-size: 13px;
+  padding: 5px 6px;
+  width: auto;
+  min-height: 32px;
+  cursor: pointer;
+}
+.login .language-picker {
+  align-self: flex-end;
+  justify-self: end;
+}
+@media (max-width: 600px) {
+  header .language-picker svg { display: none; }
+  header .language-picker select { font-size: 12px; padding: 3px; }
+  header { flex-wrap: wrap; height: auto; min-height: 56px; padding-block: 6px; }
+}

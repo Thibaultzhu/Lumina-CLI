@@ -1,3 +1,10 @@
+import { localMessage } from "./messages";
+import {
+  useLocale,
+  LocaleProvider,
+  LanguagePicker,
+  type Translate,
+} from "./locale";
 import { createRoot } from "react-dom/client";
 import {
   useState,
@@ -22,7 +29,6 @@ import {
   Menu,
   Sun,
   Moon,
-  Languages,
   LogOut,
   ArrowRight,
   Plus,
@@ -58,7 +64,13 @@ import { api, session, useData, route, Task, Model } from "./api";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./style.css";
-import { SchemaExplorer, codeExample } from "./SchemaExplorer";
+import {
+  SchemaExplorer,
+  codeExample,
+  modeTitle,
+  fieldTitle,
+  schemaReason,
+} from "./SchemaExplorer";
 
 import { Deployment, SyncClock } from "./Deployment";
 import Control from "./Control";
@@ -67,7 +79,7 @@ const links = [
   ["playground", "Playground", "生成工作台", Clapperboard],
   ["models", "Models", "模型", Boxes],
   ["tasks", "Tasks", "任务", ListVideo],
-  ["connection", "Lumina 账号", "Lumina 账号", Network],
+  ["connection", "Lumina account", "Lumina 账号", Network],
   ["keys", "API Keys", "API 密钥", KeyRound],
   ["providers", "Providers", "服务提供方", Network],
   ["usage", "Usage", "用量", ChartNoAxesCombined],
@@ -91,19 +103,48 @@ const labels: Record<string, string> = {
   ready: "就绪",
   revoked: "已撤销",
   active: "有效",
+  disabled: "已停用",
+  expired: "已过期",
+  mode: "模式",
+  resolution: "分辨率",
+  scenario: "模拟场景",
+  duration: "时长",
+  aspect_ratio: "宽高比",
+  frames: "帧数",
+  seed: "随机种子",
+  with_audio: "生成音频",
+  "text-to-video": "文生视频",
+  "image-to-video": "图生视频",
+  version: "版本",
+  "active tasks": "执行中任务",
+  "submit / second": "每秒提交",
+  "poll / second": "每秒轮询",
+  username: "用户名",
+  role: "角色",
+  tenant: "租户",
+  storage: "存储",
+  "available disk": "可用空间",
+  endpoint: "接口地址",
+  admin: "管理员",
+  user: "用户",
+  success: "成功",
+  normal: "正常",
+  timeout: "超时",
 };
 const ctx = createContext<any>({});
-const date = (d: string) =>
+const date = (tr: Translate, d: string) =>
   d
-    ? new Date(d).toLocaleString(undefined, {
+    ? new Date(d).toLocaleString(tr("en", "zh-CN"), {
         month: "short",
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
       })
     : "—";
-const pretty = (v: string) =>
-  v.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
+const pretty = (tr: Translate, v: string) => {
+  const name = v.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());
+  return Object.hasOwn(labels, v) ? tr(name, labels[v]) : name;
+};
 function Logo() {
   return (
     <div className="logo">
@@ -126,19 +167,21 @@ function Logo() {
   );
 }
 function Status({ value }: { value: string }) {
-  const { zh } = useContext(ctx);
+  const { tr } = useLocale();
   return (
     <span className={"badge " + value}>
       <i />
-      {(zh && labels[value]) || pretty(value)}
+      {pretty(tr, value)}
     </span>
   );
 }
 function CopyButton({ value }: { value: string }) {
+  const { tr } = useLocale();
+
   const [ok, set] = useState(false);
   return (
     <button
-      aria-label="Copy"
+      aria-label={tr("Copy", "复制")}
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         set(true);
@@ -146,7 +189,7 @@ function CopyButton({ value }: { value: string }) {
       }}
     >
       {ok ? <Check /> : <Copy />}
-      {ok ? "Copied" : "Copy"}
+      {ok ? tr("Copied", "已复制") : tr("Copy", "复制")}
     </button>
   );
 }
@@ -159,17 +202,22 @@ function Code({ value }: { value: string }) {
   );
 }
 function Empty({ children }: { children?: ReactNode }) {
+  const { tr } = useLocale();
+
   return (
     <div className="empty">
       <Layers />
-      {children || "No records yet"}
+      {children || tr("No records yet", "暂无记录")}
     </div>
   );
 }
 function ErrorText({ text }: { text: string }) {
-  return text ? <p role="alert">{text}</p> : null;
+  const { tr } = useLocale();
+  return text ? <p role="alert">{localMessage(tr, text)}</p> : null;
 }
 function Login({ reload }: { reload: () => void }) {
+  const { tr } = useLocale();
+
   const [error, fail] = useState(""),
     [busy, set] = useState(false);
   const [signup, toggle] = useState(false);
@@ -211,33 +259,52 @@ function Login({ reload }: { reload: () => void }) {
         </div>
         <div>
           <h1>
-            Media infrastructure.
+            {tr("Media infrastructure.", "多媒体基础设施")}
             <br />
-            One gateway.
+            {tr("One gateway.", "统一接入网关")}
           </h1>
-          <p>Manage models, generation tasks and access.</p>
+          <p>
+            {tr(
+              "Manage models, generation tasks and access.",
+              "集中管理模型、生成任务与访问权限。",
+            )}
+          </p>
         </div>
       </div>
       <form onSubmit={submit}>
+        <LanguagePicker />
         <Logo />
         <small className="eyebrow">
-          API GATEWAY /{" "}
+          {tr("API GATEWAY /", "API 网关 /")}{" "}
           {health.data?.mode === "mock"
             ? "MOCK"
             : health.data
               ? "LIVE"
               : "LOCAL"}
         </small>
-        <h1>{signup ? "创建个人账号" : "Sign in"}</h1>
+        <h1>
+          {signup
+            ? tr("Create personal account", "创建个人账号")
+            : tr("Sign in", "登录")}
+        </h1>
         <p>
           {signup
-            ? "每个账号拥有独立工作区。注册后绑定自己的 Lumina。"
+            ? tr(
+                "Each account has a private workspace. Connect your own Lumina account after registration.",
+                "每个账号拥有独立工作区。注册后绑定自己的 Lumina。",
+              )
             : health.data?.registration === false
-              ? "此部署已关闭自助注册，请使用分配的账号。"
-              : "使用平台账号登录，首次使用请创建个人账号。"}
+              ? tr(
+                  "Registration is closed. Sign in with your assigned account.",
+                  "此部署已关闭自助注册，请使用分配的账号。",
+                )
+              : tr(
+                  "Sign in or create a personal account to get started.",
+                  "使用平台账号登录，首次使用请创建个人账号。",
+                )}
         </p>
         <label>
-          Username
+          {tr("Username", "用户名")}
           <input
             name="username"
             autoComplete="username"
@@ -245,26 +312,39 @@ function Login({ reload }: { reload: () => void }) {
             defaultValue={signup ? "" : "admin"}
             pattern={signup ? "[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,47}" : undefined}
             placeholder={
-              signup ? "3–48 位英文字母、数字、点、横线或下划线" : ""
+              signup
+                ? tr(
+                    "3–48 letters, digits, dots, hyphens or underscores",
+                    "3–48 位英文字母、数字、点、横线或下划线",
+                  )
+                : ""
             }
             required
           />
         </label>
         <label>
-          Password
+          {tr("Password", "密码")}
           <input
             name="password"
             type="password"
             key={String(signup)}
             minLength={signup ? 12 : 1}
             autoComplete={signup ? "new-password" : "current-password"}
-            placeholder={signup ? "至少 12 个字符" : "Enter your password"}
+            placeholder={
+              signup
+                ? tr("At least 12 characters", "至少 12 个字符")
+                : tr("Enter your password", "请输入密码")
+            }
             required
           />
         </label>
         <ErrorText text={error || health.error} />
         <button className="primary" disabled={busy}>
-          {busy ? "请稍候…" : signup ? "创建账号并继续" : "Sign in"}{" "}
+          {busy
+            ? tr("Please wait…", "请稍候…")
+            : signup
+              ? tr("Create account and continue", "创建账号并继续")
+              : tr("Sign in", "登录")}{" "}
           <ArrowRight />
         </button>
         {health.data?.registration !== false && (
@@ -276,12 +356,17 @@ function Login({ reload }: { reload: () => void }) {
               fail("");
             }}
           >
-            {signup ? "返回登录" : "创建个人账号"}
+            {signup
+              ? tr("Back to sign in", "返回登录")
+              : tr("Create personal account", "创建个人账号")}
           </button>
         )}{" "}
         <p className="hint">
           <LockKeyhole />
-          请勿在这里输入 Lumina API Key。
+          {tr(
+            "Do not enter a Lumina API Key here.",
+            "请勿在这里输入 Lumina API Key。",
+          )}
         </p>
       </form>
     </main>
@@ -289,20 +374,32 @@ function Login({ reload }: { reload: () => void }) {
 }
 function App() {
   const me = useData("/admin/me", 5000);
-  const [zh, lang] = useState(localStorage.lang === "zh"),
-    [dark, theme] = useState(localStorage.theme === "dark"),
+  const { zh, tr } = useLocale();
+  const [dark, theme] = useState(() => {
+      try {
+        return localStorage.theme === "dark";
+      } catch {
+        return false;
+      }
+    }),
     [open, menu] = useState(false);
   const path = useLocation().pathname.split("/")[1] || "overview";
-  const tr = (en: string, cn: string) => (zh ? cn : en);
+
   const nav = links.find((n) => n[0] === path) || links[0];
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.theme = dark ? "dark" : "light";
-    localStorage.lang = zh ? "zh" : "en";
-    document.documentElement.lang = zh ? "zh" : "en";
-  }, [zh, dark]);
+    try {
+      localStorage.theme = dark ? "dark" : "light";
+    } catch {
+      /* Storage disabled */
+    }
+  }, [dark]);
   if (!me.data || me.error)
-    return me.error ? <Login reload={me.reload} /> : <Empty>Connecting…</Empty>;
+    return me.error ? (
+      <Login reload={me.reload} />
+    ) : (
+      <Empty>{tr("Connecting…", "正在连接…")}</Empty>
+    );
   session(me.data.csrf);
   const live = me.data.mode === "lumina",
     admin = me.data.role === "admin";
@@ -335,7 +432,7 @@ function App() {
           <button
             className="shade"
             onClick={() => menu(false)}
-            aria-label="Close menu"
+            aria-label={tr("Close menu", "关闭菜单")}
           />
         )}
         <aside className={open ? "open" : ""}>
@@ -345,9 +442,13 @@ function App() {
               <Command />
             </div>
             <div>
-              <b>Local workspace</b>
+              <b>
+                {me.data.tenant_id === "local"
+                  ? tr("Local workspace", "本地工作区")
+                  : tr("Personal workspace", "个人工作区")}
+              </b>
               <small>
-                {me.data.settings.name} · {me.data.role}
+                {me.data.settings.name} · {pretty(tr, me.data.role)}
               </small>
             </div>
           </div>
@@ -381,11 +482,13 @@ function App() {
             <div className="avatar">{me.data.username[0].toUpperCase()}</div>
             <div>
               <b>{me.data.username}</b>
-              <small>{admin ? "Administrator" : "Member"}</small>
+              <small>
+                {admin ? tr("Administrator", "管理员") : tr("Member", "成员")}
+              </small>
             </div>
             <button
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={tr("Sign out", "退出登录")}
+              title={tr("Sign out", "退出登录")}
               onClick={async () => {
                 await api("/admin/logout", "POST");
                 location.assign("/");
@@ -399,26 +502,28 @@ function App() {
           <header>
             <button
               className="hamb"
-              aria-label="Menu"
+              aria-label={tr("Menu", "菜单")}
               onClick={() => menu(!open)}
             >
               <Menu />
             </button>
             <span className="crumb">
-              API Gateway <ChevronRight />
+              {tr("API Gateway", "API 网关")} <ChevronRight />
             </span>
             {tr(nav[1], nav[2])}
             <div className="push" />
             <span className={"mode " + (live ? "live" : "")}>
               <i />
               {live ? "LIVE" : "MOCK"}
-              {me.data.gate && !me.data.gate.enabled ? " · 只读" : ""}
+              {me.data.gate && !me.data.gate.enabled
+                ? tr(" · Read only", " · 只读")
+                : ""}
             </span>
-            <button aria-label="Language" onClick={() => lang(!zh)}>
-              <Languages />
-              {zh ? "EN" : "中文"}
-            </button>
-            <button aria-label="Theme" onClick={() => theme(!dark)}>
+            <LanguagePicker />
+            <button
+              aria-label={tr("Theme", "主题")}
+              onClick={() => theme(!dark)}
+            >
               {dark ? <Sun /> : <Moon />}
             </button>
           </header>
@@ -426,7 +531,9 @@ function App() {
             {allowed(path) ? (
               pages[path] || <Overview />
             ) : (
-              <Empty>Administrator access required</Empty>
+              <Empty>
+                {tr("Administrator access required", "需要管理员权限")}
+              </Empty>
             )}
           </main>
         </div>
@@ -454,15 +561,17 @@ function Title({
   );
 }
 function Health({ provider: p }: { provider: any }) {
+  const { tr } = useLocale();
+
   const { live } = useContext(ctx);
   return (
     <section>
       <h2>
         <Server />
-        Provider health
+        {tr("Provider health", "服务状态")}
       </h2>
       {!p ? (
-        <Empty>Checking…</Empty>
+        <Empty>{tr("Checking…", "正在检查…")}</Empty>
       ) : (
         <>
           <div className="row">
@@ -471,9 +580,9 @@ function Health({ provider: p }: { provider: any }) {
           </div>
           {Object.entries(p.dependencies).map(([k, v]) => (
             <div className="row" key={k}>
-              <span>{pretty(k)}</span>
+              <span>{pretty(tr, k)}</span>
               <span className={v ? "green" : "red"}>
-                {v ? "Online" : "Offline"}
+                {v ? tr("Online", "在线") : tr("Offline", "离线")}
               </span>
             </div>
           ))}
@@ -483,16 +592,18 @@ function Health({ provider: p }: { provider: any }) {
   );
 }
 function Chart({ data }: { data: any[] }) {
+  const { tr } = useLocale();
+
   return (
     <section className="chart">
       <h2>
         <Activity />
-        Generation activity
+        {tr("Generation activity", "生成趋势")}
       </h2>
       <div className="legend">
         <i />
-        Total tasks <i />
-        Succeeded
+        {tr("Total tasks", "任务总数")} <i />
+        {tr("Succeeded", "已成功")}
       </div>
       <ResponsiveContainer width="100%" height={220}>
         <AreaChart data={data} margin={{ top: 12, left: -22, right: 18 }}>
@@ -526,6 +637,7 @@ function Chart({ data }: { data: any[] }) {
             isAnimationActive={false}
             type="monotone"
             dataKey="tasks"
+            name={tr("Total tasks", "任务总数")}
             stroke="#7660f5"
             fill="url(#fade)"
             strokeWidth={3}
@@ -534,6 +646,7 @@ function Chart({ data }: { data: any[] }) {
             isAnimationActive={false}
             type="monotone"
             dataKey="succeeded"
+            name={tr("Succeeded", "已成功")}
             stroke="#0eae8a"
             fill="none"
             strokeDasharray="4 4"
@@ -550,7 +663,13 @@ function Overview() {
     p = useData(admin ? "/admin/provider" : "", 30000),
     tasks = useData(route + "?limit=5", 8000);
   const d = u.data;
-  if (!d) return <Empty>{u.error || "Loading workspace…"}</Empty>;
+  if (!d)
+    return (
+      <Empty>
+        {localMessage(tr, u.error) ||
+          tr("Loading workspace…", "正在加载工作区…")}
+      </Empty>
+    );
   const completed = d.succeeded + d.failed;
   return (
     <>
@@ -568,26 +687,37 @@ function Overview() {
       </Title>
       <div className="stats">
         {[
-          [Activity, "API requests", d.requests, "All time · API keys"],
+          [
+            Activity,
+            tr("API requests", "API 请求"),
+            d.requests,
+            tr("All time · API keys", "累计 · API 密钥"),
+          ],
           [
             Layers,
-            "Tasks",
+            tr("Tasks", "任务"),
             d.total,
-            d.queued + " queued · " + d.active + " active",
+            d.queued +
+              tr(" queued · ", " 排队 · ") +
+              d.active +
+              tr(" active", " 执行中"),
           ],
           [
             CheckCircle2,
-            "Success rate",
+            tr("Success rate", "成功率"),
             completed
               ? ((d.succeeded / completed) * 100).toFixed(1) + "%"
               : "—",
-            d.succeeded + " succeeded · " + d.failed + " failed",
+            d.succeeded +
+              tr(" succeeded · ", " 成功 · ") +
+              d.failed +
+              tr(" failed", " 失败"),
           ],
           [
             Timer,
-            "Avg. duration",
+            tr("Avg. duration", "平均耗时"),
             d.seconds ? d.seconds + "s" : "—",
-            "End to end",
+            tr("End to end", "端到端"),
           ],
         ].map(([Icon, k, v, sub]) => (
           <section key={k}>
@@ -602,7 +732,8 @@ function Overview() {
       </div>
       {d.attention > 0 && (
         <Link className="notice" to="/tasks">
-          {d.attention} tasks need review <ArrowRight />
+          {d.attention} {tr("tasks need review", "个任务需要核对")}{" "}
+          <ArrowRight />
         </Link>
       )}
       <div className={admin ? "split" : ""}>
@@ -611,31 +742,48 @@ function Overview() {
       </div>
       <section>
         <h2>
-          Recent tasks
+          {tr("Recent tasks", "最近任务")}
           <Link to="/tasks" className="right">
-            View all <ArrowRight />
+            {tr("View all", "查看全部")} <ArrowRight />
           </Link>
         </h2>
         <TaskList items={tasks.data?.items} />
       </section>
       {!live && (
         <p className="hint">
-          Mock mode · All outputs use the local test clip. No Lumina credits are
-          used.
+          {tr(
+            "Mock mode · All outputs use the local test clip. No Lumina credits are used.",
+            "模拟模式 · 仅使用本地测试素材，不消耗 Lumina 额度。",
+          )}
         </p>
       )}
     </>
   );
 }
 function TaskList({ items }: { items?: Task[] }) {
+  const { tr } = useLocale();
+
   if (!items?.length)
-    return <Empty>{items ? "No matching tasks" : "Loading…"}</Empty>;
+    return (
+      <Empty>
+        {items
+          ? tr("No matching tasks", "没有匹配的任务")
+          : tr("Loading…", "加载中…")}
+      </Empty>
+    );
   return (
     <div className="scroll">
       <table>
         <thead>
           <tr>
-            {["Task ID", "Model", "Mode", "Status", "Created", ""].map((k) => (
+            {[
+              tr("Task ID", "任务 ID"),
+              tr("Model", "模型"),
+              tr("Mode", "模式"),
+              tr("Status", "状态"),
+              tr("Created", "创建时间"),
+              "",
+            ].map((k) => (
               <th key={k}>{k}</th>
             ))}
           </tr>
@@ -649,13 +797,13 @@ function TaskList({ items }: { items?: Task[] }) {
                 </Link>
               </td>
               <td>{t.model}</td>
-              <td>{pretty(t.request_payload.mode)}</td>
+              <td>{pretty(tr, t.request_payload.mode)}</td>
               <td>
                 <Status value={t.status} />
               </td>
-              <td>{date(t.created_at)}</td>
+              <td>{date(tr, t.created_at)}</td>
               <td>
-                <Link to={"/tasks/" + t.id} aria-label="Details">
+                <Link to={"/tasks/" + t.id} aria-label={tr("Details", "详情")}>
                   <ChevronRight />
                 </Link>
               </td>
@@ -674,6 +822,8 @@ const done = [
   "download_failed",
 ];
 function Detail({ id }: { id: string }) {
+  const { tr } = useLocale();
+
   const { admin } = useContext(ctx);
   const [poll, set] = useState(1300),
     [error, fail] = useState("");
@@ -681,13 +831,21 @@ function Detail({ id }: { id: string }) {
   useEffect(() => {
     if (t && done.includes(t.status)) set(0);
   }, [t]);
-  if (!t || loadError) return <Empty>{loadError || "Loading task…"}</Empty>;
+  if (!t || loadError)
+    return <Empty>{loadError || tr("Loading task…", "正在加载任务…")}</Empty>;
   async function review(action: string) {
     const upstream_id =
-      action === "attach" ? prompt("Verified provider task ID") : "";
+      action === "attach"
+        ? prompt(tr("Verified provider task ID", "已核实的上游任务 ID"))
+        : "";
     if (
       upstream_id === null ||
-      !confirm("Apply this review decision? No generation will be submitted.")
+      !confirm(
+        tr(
+          "Apply this review decision? No generation will be submitted.",
+          "确认执行此核对操作？不会提交新的生成任务。",
+        ),
+      )
     )
       return;
     try {
@@ -705,7 +863,7 @@ function Detail({ id }: { id: string }) {
     <section className="detail">
       <h2>
         <Video />
-        Output <span className="push" />
+        {tr("Output", "输出结果")} <span className="push" />
         <Status value={t.status} />
       </h2>
       {t.output ? (
@@ -715,13 +873,13 @@ function Detail({ id }: { id: string }) {
               {t.media === "audio" ? (
                 <audio controls src={url} />
               ) : t.media === "image" ? (
-                <img src={url} alt={"Output " + (i + 1)} />
+                <img src={url} alt={tr("Output ", "输出结果 ") + (i + 1)} />
               ) : (
                 <video controls playsInline preload="metadata" src={url} />
               )}
               {i > 0 && (
                 <a href={url + "&download=true"} download>
-                  Download {i + 1}
+                  {tr("Download", "下载")} {i + 1}
                 </a>
               )}
             </div>
@@ -729,34 +887,42 @@ function Detail({ id }: { id: string }) {
           <div className="row">
             <a href={t.output.url + "&download=true"} download>
               <Download />
-              Download {t.media}
+              {tr("Download", "下载")} {t.media}
             </a>
             <button onClick={reload}>
               <RefreshCw />
-              Renew link
+              {tr("Renew link", "刷新链接")}
             </button>
           </div>
         </>
       ) : (
         <Empty>
-          {t.error?.message ||
-            (t.status === "succeeded" ? "File expired" : "Waiting for output…")}
+          {localMessage(tr, t.error?.message || "") ||
+            (t.status === "succeeded"
+              ? tr("File expired", "文件已过期")
+              : tr("Waiting for output…", "等待结果…"))}
         </Empty>
       )}
       <ErrorText text={error || t.error?.code} />
       <div className="actions">
         {admin && t.status === "submission_unknown" && (
           <>
-            <button onClick={() => review("attach")}>Attach verified ID</button>
-            <button onClick={() => review("close")}>Close after review</button>
+            <button onClick={() => review("attach")}>
+              {tr("Attach verified ID", "关联已核实的 ID")}
+            </button>
+            <button onClick={() => review("close")}>
+              {tr("Close after review", "核对后关闭")}
+            </button>
           </>
         )}
         {admin && t.status === "review" && (
-          <button onClick={() => review("resume_poll")}>Resume polling</button>
+          <button onClick={() => review("resume_poll")}>
+            {tr("Resume polling", "恢复轮询")}
+          </button>
         )}
         {admin && t.status === "download_failed" && (
           <button onClick={() => review("retry_download")}>
-            Retry download
+            {tr("Retry download", "重试下载")}
           </button>
         )}
       </div>
@@ -775,7 +941,7 @@ function Detail({ id }: { id: string }) {
           .filter(Boolean)
           .join(" · ")}
       </p>
-      <h3>Timeline</h3>
+      <h3>{tr("Timeline", "时间线")}</h3>
       {t.events
         .filter(
           (v: any, i: number) =>
@@ -785,7 +951,8 @@ function Detail({ id }: { id: string }) {
           <div className="event" key={i}>
             <Status value={ev.status.toLowerCase()} />
             <small>
-              {ev.reason} {new Date(ev.created_at).toLocaleTimeString()}
+              {ev.reason}{" "}
+              {new Date(ev.created_at).toLocaleTimeString(tr("en", "zh-CN"))}
             </small>
           </div>
         ))}
@@ -813,7 +980,7 @@ function Tasks() {
   if (id)
     return (
       <>
-        <Link to="/tasks">← All tasks</Link>
+        <Link to="/tasks">{tr("← All tasks", "← 全部任务")}</Link>
         <Detail key={id} id={id} />
       </>
     );
@@ -821,12 +988,18 @@ function Tasks() {
     <>
       <Title
         text={tr("Tasks", "任务")}
-        sub="Inspect state transitions and delivered files."
+        sub={tr(
+          "Inspect state transitions and delivered files.",
+          "查看任务状态变化与交付文件。",
+        )}
       />
       <section>
         <div className="actions">
           <input
-            placeholder="Search task, model or request ID"
+            placeholder={tr(
+              "Search task, model or request ID",
+              "搜索任务、模型或请求 ID",
+            )}
             value={q}
             onChange={(e) => {
               search(e.target.value);
@@ -834,14 +1007,14 @@ function Tasks() {
             }}
           />
           <select
-            aria-label="Status"
+            aria-label={tr("Status", "状态")}
             value={s}
             onChange={(e) => {
               filter(e.target.value);
               set(1);
             }}
           >
-            <option value="">All states</option>
+            <option value="">{tr("All states", "全部状态")}</option>
             {[
               "queued",
               "preparing",
@@ -852,24 +1025,24 @@ function Tasks() {
               ...done,
             ].map((v) => (
               <option value={v} key={v}>
-                {pretty(v)}
+                {pretty(tr, v)}
               </option>
             ))}
           </select>
           <button onClick={t.reload}>
             <RefreshCw />
-            Refresh
+            {tr("Refresh", "刷新")}
           </button>
         </div>
         <ErrorText text={t.error} />
         <TaskList items={t.data?.items} />
         <div className="actions foot">
           <button disabled={page === 1} onClick={() => set(page - 1)}>
-            Previous
+            {tr("Previous", "上一页")}
           </button>{" "}
-          Page {page}{" "}
+          {tr("Page", "页码")} {page}{" "}
           <button disabled={!t.data?.more} onClick={() => set(page + 1)}>
-            Next
+            {tr("Next", "下一页")}
           </button>
         </div>
       </section>
@@ -885,16 +1058,29 @@ function ModelPicker({
   idx: number;
   select: (i: number) => void;
 }) {
+  const { tr } = useLocale();
+
   return (
     <label>
-      Model
+      {tr("Model", "模型")}
       <select
-        aria-label="Model"
+        aria-label={tr("Model", "模型")}
         value={idx}
         onChange={(e) => select(Number(e.target.value))}
       >
         {["video", "image", "audio"].map((k) => (
-          <optgroup key={k} label={k.toUpperCase()}>
+          <optgroup
+            key={k}
+            label={tr(
+              k.toUpperCase(),
+              (
+                { video: "视频", image: "图片", audio: "音频" } as Record<
+                  string,
+                  string
+                >
+              )[k],
+            )}
+          >
             {models.map(
               (m, i) =>
                 m.schema.media === k && (
@@ -920,15 +1106,19 @@ function Dynamic({
   docs?: boolean;
   done?: (id: string) => void;
 }) {
+  const { tr } = useLocale();
+
   const modes = Object.keys(m.schema.branches);
   const [mode, set] = useState(m.schema.default_mode || modes[0]);
   return (
     <>
       <label>
-        Mode
+        {tr("Mode", "模式")}
         <select value={mode} onChange={(e) => set(e.target.value)}>
           {modes.map((k) => (
-            <option key={k}>{k}</option>
+            <option key={k} value={k}>
+              {modeTitle(tr, k)}
+            </option>
           ))}
         </select>
       </label>
@@ -948,6 +1138,8 @@ function Parameters({
   docs: boolean;
   done?: (id: string) => void;
 }) {
+  const { tr } = useLocale();
+
   const [language, setLanguage] = useState("校验 cURL");
   const { live, me } = useContext(ctx);
   const b = m.schema.branches[mode],
@@ -1004,23 +1196,37 @@ function Parameters({
     try {
       const res = await api("/v1/generations/validate", "POST", body);
       if (!create) {
-        notify("本地校验通过 · " + res.version + " · 未提交生成");
+        notify(res.version);
         return;
       }
       const headers: Record<string, string> = {
         "Idempotency-Key": crypto.randomUUID(),
       };
       if (live) {
-        if (res.assets && !confirm("向 Lumina 暂存所选素材并估算费用？"))
+        if (
+          res.assets &&
+          !confirm(
+            tr(
+              "Stage selected assets with Lumina and estimate cost?",
+              "向 Lumina 暂存所选素材并估算费用？",
+            ),
+          )
+        )
           return;
         const q = await api("/admin/estimate", "POST", body);
         if (
           !confirm(
             (b.workflow?.parent
-              ? "确认已查看此草稿并单独批准 1 次高清定稿？预计 "
-              : "提交 1 次真实生成？预计 ") +
+              ? tr(
+                  "Have you reviewed the draft and approved one HD final? Estimated cost ",
+                  "确认已查看此草稿并单独批准 1 次高清定稿？预计 ",
+                )
+              : tr(
+                  "Submit one paid generation? Estimated cost ",
+                  "提交 1 次真实生成？预计 ",
+                )) +
               q.estimate +
-              " credits，余额 " +
+              tr(" credits, available ", " credits，余额 ") +
               q.available +
               "\n" +
               JSON.stringify(body, null, 2),
@@ -1042,11 +1248,16 @@ function Parameters({
       <p className="mono">
         {m.schema.media} · {m.version} · {b.task_type || b.shape || mode}
       </p>
-      {b.workflow && <p>{b.workflow.reason}</p>}
+      {b.workflow && <p>{schemaReason(tr, b.workflow.reason)}</p>}
       {b.billing === "per_second" && (
-        <p>按秒收费，无法预先确认总价，仅开放本地校验。</p>
+        <p>
+          {tr(
+            "Billed per second. Only local validation is available because the total cost is unknown.",
+            "按秒收费，无法预先确认总价，仅开放本地校验。",
+          )}
+        </p>
       )}
-      <ErrorText text={b.reason || error} />
+      <ErrorText text={schemaReason(tr, b.reason) || error} />
       {Object.keys(fields)
         .sort(
           (a, c) =>
@@ -1064,26 +1275,28 @@ function Parameters({
               <small>
                 {f.type} {f.minimum != null ? "≥ " + f.minimum : ""}{" "}
                 {f.maximum != null ? "≤ " + f.maximum : ""}{" "}
-                {f.minLength ? "min " + f.minLength : ""}{" "}
-                {f.maxLength ? "max " + f.maxLength : ""}{" "}
+                {f.minLength ? tr("min ", "最少 ") + f.minLength : ""}{" "}
+                {f.maxLength ? tr("max ", "最多 ") + f.maxLength : ""}{" "}
                 {f.sizes && (
                   <span>
-                    {f.sizes.join(" / ")} · WIDTHxHEIGHT ·{" "}
+                    {f.sizes.join(" / ")} {tr("· WIDTHxHEIGHT ·", "· 宽x高 ·")}{" "}
                     {f.dimensions.min_dimension}–{f.dimensions.max_dimension} px
                     · {JSON.stringify(f.dimensions.rules)}
                   </span>
                 )}
-                {f.description}
+                {fieldTitle(tr, k) || f.description}
               </small>
               {k in b.fixed ? (
-                <code>{JSON.stringify(b.fixed[k])} · fixed</code>
+                <code>
+                  {JSON.stringify(b.fixed[k])} {tr("· fixed", "· 固定")}
+                </code>
               ) : docs ? (
                 <small>
                   {f.asset
-                    ? "asset ID · " + f.accept.join(" + ")
+                    ? tr("asset ID · ", "素材 ID · ") + f.accept.join(" + ")
                     : choices?.join(" / ")}{" "}
                   {f.default !== undefined
-                    ? " · default " + JSON.stringify(f.default)
+                    ? tr(" · default ", " · 默认 ") + JSON.stringify(f.default)
                     : ""}
                 </small>
               ) : f.asset ? (
@@ -1105,10 +1318,14 @@ function Parameters({
                     onChange={(e) => pick(k, e.target.files)}
                   />
                   <small>
-                    {v ? JSON.stringify(v) : "Local · 8 MiB / file"}
+                    {v
+                      ? JSON.stringify(v)
+                      : tr("Local · 8 MiB / file", "本地 · 每个文件 8 MiB")}
                   </small>
                   {v && (
-                    <button onClick={() => change(k, undefined)}>Clear</button>
+                    <button onClick={() => change(k, undefined)}>
+                      {tr("Clear", "清除")}
+                    </button>
                   )}
                 </>
               ) : choices ? (
@@ -1122,7 +1339,7 @@ function Parameters({
                     )
                   }
                 >
-                  <option value="">Select…</option>
+                  <option value="">{tr("Select…", "请选择…")}</option>
                   {choices.map((x: any) => (
                     <option
                       key={String(x)}
@@ -1134,7 +1351,7 @@ function Parameters({
                       {f.voices?.[x]?.name
                         ? f.voices[x].name + " · " + x
                         : x === ""
-                          ? "Auto"
+                          ? tr("Auto", "自动")
                           : String(x)}
                     </option>
                   ))}
@@ -1182,27 +1399,31 @@ function Parameters({
               OpenAPI · {m.name} ↗
             </a>
             <br />
-            Replace ast_* and &lt;select_voice_id&gt; with your own values. POST
-            to /v1/generations/validate for local validation. For generation use
-            the endpoint above with Idempotency-Key and a separate one-use
-            X-Approval for each Live task. Request a quote as the signed-in
-            owner via POST /admin/estimate with X-Gateway-Key-Id set to the
-            target Key ID. Poll GET /v1/generations/&#123;id&#125; and read
-            output.urls.
+            {tr(
+              "Replace ast_* and <select_voice_id> with your own values. POST to /v1/generations/validate for local validation. For generation use the endpoint above with Idempotency-Key and a separate one-use X-Approval for each Live task. Request a quote as the signed-in owner via POST /admin/estimate with X-Gateway-Key-Id set to the target Key ID. Poll GET /v1/generations/{id} and read output.urls.",
+              "将 ast_* 和 <select_voice_id> 替换为自己的值。调用 POST /v1/generations/validate 进行本地校验。生成时使用上述端点并提供 Idempotency-Key。每次真实生成需要独立的一次性 X-Approval。工作区所有者登录后调用 POST /admin/estimate，将 X-Gateway-Key-Id 设为目标密钥 ID。轮询 GET /v1/generations/{id} 并读取 output.urls。",
+            )}
           </p>
           <label>
-            调用示例
+            {tr("API examples", "调用示例")}
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
             >
-              <option>校验 cURL</option>
-              <option>校验 Python</option>
-              <option>校验 Node.js</option>
+              <option value="校验 cURL">
+                {tr("Validate cURL", "校验 cURL")}
+              </option>
+              <option value="校验 Python">
+                {tr("Validate Python", "校验 Python")}
+              </option>
+              <option value="校验 Node.js">
+                {tr("Validate Node.js", "校验 Node.js")}
+              </option>
             </select>
           </label>
           <Code
             value={codeExample(
+              tr,
               language,
               me.base + "/v1/generations/validate",
               json,
@@ -1211,20 +1432,27 @@ function Parameters({
             )}
           />
           <details>
-            <summary>Schema · {mode}</summary>
+            <summary>
+              {tr("Schema ·", "参数定义 ·")} {mode}
+            </summary>
             <Code value={JSON.stringify(b, null, 2)} />
           </details>
         </>
       ) : (
         <>
           <details>
-            <summary>Request preview</summary>
+            <summary>{tr("Request preview", "请求预览")}</summary>
             <Code value={json} />
           </details>
-          <p>{message}</p>
+          <p role="status">
+            {message &&
+              tr("Local validation passed · ", "本地校验通过 · ") +
+                message +
+                tr(" · No generation submitted", " · 未提交生成")}
+          </p>
           <div className="actions">
             <button disabled={busy || !!b.reason} onClick={() => send(false)}>
-              本地校验
+              {tr("Validate locally", "本地校验")}
             </button>
             {me.writes && b.billing !== "per_second" && (
               <button
@@ -1232,7 +1460,9 @@ function Parameters({
                 disabled={busy || !!b.reason}
                 onClick={() => send(true)}
               >
-                {live ? "Estimate & review" : "Generate"}
+                {live
+                  ? tr("Estimate & review", "估算并审核")
+                  : tr("Generate", "生成")}
               </button>
             )}
           </div>
@@ -1242,6 +1472,8 @@ function Parameters({
   );
 }
 function CatalogDocs() {
+  const { tr } = useLocale();
+
   const models = useData("/v1/models", 10000);
   const [idx, select] = useState(0);
   const data = models.data?.filter(
@@ -1250,7 +1482,7 @@ function CatalogDocs() {
   const m = data?.[idx];
   return m ? (
     <section>
-      <h2>Model parameters</h2>
+      <h2>{tr("Model parameters", "模型参数")}</h2>
       <ModelPicker models={data} {...{ idx, select }} />
       <Dynamic key={m.id + m.version} m={m} docs />
     </section>
@@ -1307,17 +1539,25 @@ function Playground() {
       if (live) {
         if (
           image &&
-          !confirm("Stage the selected reference with Lumina for estimation?")
+          !confirm(
+            tr(
+              "Stage the selected reference with Lumina for estimation?",
+              "向 Lumina 暂存所选参考素材并估价？",
+            ),
+          )
         )
           return;
         const q = await api("/admin/estimate", "POST", body);
         if (
           !confirm(
-            "LIVE · Submit 1 video? Estimated " +
+            tr(
+              "LIVE · Submit 1 video? Estimated ",
+              "Live · 确认提交一次视频生成？预计 ",
+            ) +
               q.estimate +
-              " credits. Available " +
+              tr(" credits. Available ", " 额度。可用 ") +
               q.available +
-              ". Random seed, audio on.\n" +
+              tr(". Random seed, audio on.\n", "。随机种子，开启音频。\n") +
               JSON.stringify(body, null, 2),
           )
         )
@@ -1340,28 +1580,39 @@ function Playground() {
         sub={
           live
             ? me.writes
-              ? "Live generation requires approval after estimation."
-              : "Live · 只读模式 · 本地校验不会向 Lumina 上传或提交"
-            : "Mock · Local test media only"
+              ? tr(
+                  "Live generation requires approval after estimation.",
+                  "真实生成需要先估价并确认。",
+                )
+              : tr(
+                  "Live · Read only · Local validation does not upload or submit to Lumina",
+                  "Live · 只读模式 · 本地校验不会向 Lumina 上传或提交",
+                )
+            : tr("Mock · Local test media only", "Mock · 仅使用本地测试素材")
         }
       />
       {!m && me.owner && models.data ? (
         <section>
           <Link to="/connection">
-            请先连接自己的 Lumina 账号并完成模型同步 →
+            {tr(
+              "Connect your Lumina account and sync models first →",
+              "请先连接自己的 Lumina 账号并完成模型同步 →",
+            )}
           </Link>
         </section>
       ) : !m ? (
         <Empty>
           {models.error ||
-            (models.data ? "No enabled models" : "Loading models…")}
+            (models.data
+              ? tr("No enabled models", "暂无已启用模型")
+              : tr("Loading models…", "正在加载模型…"))}
         </Empty>
       ) : (
         <div className="work">
           <section>
             <h2>
               <PanelTop />
-              Configuration
+              {tr("Configuration", "配置")}
             </h2>
             <ModelPicker
               models={models.data}
@@ -1389,9 +1640,9 @@ function Playground() {
                     ...(!live ? { scenario: m.schema.scenarios } : {}),
                   }).map(([k, vs]) => (
                     <label key={k}>
-                      {pretty(k)}
+                      {pretty(tr, k)}
                       <select
-                        aria-label={pretty(k)}
+                        aria-label={pretty(tr, k)}
                         value={input[k] ?? vs[0]}
                         onChange={(e) =>
                           update({ ...input, [k]: vs[e.target.selectedIndex] })
@@ -1399,7 +1650,7 @@ function Playground() {
                       >
                         {vs.map((v) => (
                           <option key={v} value={v}>
-                            {typeof v === "string" ? pretty(v) : v}
+                            {typeof v === "string" ? pretty(tr, v) : v}
                           </option>
                         ))}
                       </select>
@@ -1408,20 +1659,29 @@ function Playground() {
                 </div>
                 {image && (
                   <label>
-                    Reference image
+                    {tr("Reference image", "参考图片")}
                     <input
                       type="file"
                       disabled={!me.writes}
                       accept="image/png,image/jpeg"
                       onChange={(e) => pick(e.target.files?.[0])}
                     />
-                    <small>{asset || "PNG or JPEG · max 8 MiB"}</small>
+                    <small>
+                      {asset ||
+                        tr(
+                          "PNG or JPEG · max 8 MiB",
+                          "PNG 或 JPEG · 最大 8 MiB",
+                        )}
+                    </small>
                   </label>
                 )}
                 <label>
-                  Prompt
+                  {tr("Prompt", "提示词")}
                   <textarea
-                    placeholder="Describe the scene, motion and camera…"
+                    placeholder={tr(
+                      "Describe the scene, motion and camera…",
+                      "描述场景、动作与镜头…",
+                    )}
                     rows={5}
                     value={prompt}
                     onChange={(e) => write(e.target.value)}
@@ -1441,13 +1701,13 @@ function Playground() {
                 >
                   <Play />
                   {busy
-                    ? "Working…"
+                    ? tr("Working…", "处理中…")
                     : live
-                      ? "Estimate & review"
+                      ? tr("Estimate & review", "估算并审核")
                       : tr("Generate", "生成")}
                 </button>
                 <details>
-                  <summary>Request preview</summary>
+                  <summary>{tr("Request preview", "请求预览")}</summary>
                   <Code value={JSON.stringify(body, null, 2)} />
                 </details>
               </>
@@ -1460,13 +1720,15 @@ function Playground() {
               <section>
                 <h2>
                   <Video />
-                  Output
+                  {tr("Output", "输出结果")}
                 </h2>
-                <Empty>Your result will appear here</Empty>
+                <Empty>
+                  {tr("Your result will appear here", "结果将在这里显示")}
+                </Empty>
               </section>
             )}
             <section>
-              <h2>History</h2>
+              <h2>{tr("History", "历史记录")}</h2>
               {history.data?.items.map((t: Task) => (
                 <button
                   className="row history"
@@ -1514,7 +1776,10 @@ function Models() {
     <>
       <Title
         text={tr("Models", "模型")}
-        sub="Versioned capabilities and validated input options."
+        sub={tr(
+          "Versioned capabilities and validated input options.",
+          "查看版本化的模型能力和已验证的输入选项。",
+        )}
       >
         {canSync && (
           <button
@@ -1522,7 +1787,7 @@ function Models() {
             onClick={() => action()}
           >
             <RefreshCw />
-            {busy ? "Working…" : "Sync models"}
+            {busy ? tr("Working…", "处理中…") : tr("Sync models", "同步模型")}
           </button>
         )}
       </Title>
@@ -1543,21 +1808,25 @@ function Models() {
           {Object.keys(m.schema.options).length > 0 &&
             Object.keys(m.schema.branches).length > 0 && (
               <small>
-                以下为兼容接口选项。动态 API 请展开 View
-                schema，按模式查看参数。
+                {tr(
+                  "Legacy options are listed below. Open View schema to inspect dynamic parameters by mode.",
+                  "以下为兼容接口选项。动态 API 请展开 View schema，按模式查看参数。",
+                )}
               </small>
             )}
           {Object.entries(m.schema.options).map(([k, v]) => (
             <div className="row" key={k}>
-              <b>{pretty(k)}</b>
+              <b>{pretty(tr, k)}</b>
               <span>{v.join(" · ")}</span>
             </div>
           ))}
           <div className="row">
-            <small>Synced {date(m.synced_at)}</small>
+            <small>
+              {tr("Synced", "已同步")} {date(tr, m.synced_at)}
+            </small>
             {admin && (
               <button disabled={busy} onClick={() => action(m)}>
-                {m.enabled ? "Disable" : "Enable"}
+                {m.enabled ? tr("Disable", "停用") : tr("Enable", "启用")}
               </button>
             )}
           </div>
@@ -1575,26 +1844,49 @@ function Models() {
   );
 }
 function Connection() {
+  const { tr } = useLocale();
+
   const { live, me } = useContext(ctx);
   const { data: d, reload, error } = useData("/admin/connection", 3000);
   const [busy, wait] = useState(false),
     [err, fail] = useState("");
   const pending = busy || d?.busy;
   const statuses: Record<string, string> = {
-    authorizing: "请在本机打开的 Lumina 官方窗口完成授权。",
-    verifying: "正在核验身份与可用额度…",
-    syncing: "正在同步个人模型与参数，通常需要 1–3 分钟。",
-    ready: "已同步",
-    MCP_AUTH_INVALID: "官方 Key 无效，请检查后重新绑定。",
-    MCP_AUTH_EXPIRED: "官方 Key 已过期，请重新绑定。",
-    CLI_TIMEOUT: "授权或请求超时，请重试或使用手动绑定。",
-    CLI_BUSY: "CLI 正忙，请稍后重试。",
+    authorizing: tr(
+      "Complete authorization in the official Lumina window on this Mac.",
+      "请在本机打开的 Lumina 官方窗口完成授权。",
+    ),
+    verifying: tr(
+      "Checking identity and available credits…",
+      "正在核验身份与可用额度…",
+    ),
+    syncing: tr(
+      "Syncing models and parameters. This usually takes 1–3 minutes.",
+      "正在同步个人模型与参数，通常需要 1–3 分钟。",
+    ),
+    ready: tr("Synced", "已同步"),
+    MCP_AUTH_INVALID: tr(
+      "Invalid Lumina key. Check it and reconnect.",
+      "官方 Key 无效，请检查后重新绑定。",
+    ),
+    MCP_AUTH_EXPIRED: tr(
+      "Lumina key expired. Reconnect your account.",
+      "官方 Key 已过期，请重新绑定。",
+    ),
+    CLI_TIMEOUT: tr(
+      "Authorization or request timed out. Retry or connect manually.",
+      "授权或请求超时，请重试或使用手动绑定。",
+    ),
+    CLI_BUSY: tr("CLI is busy. Try again later.", "CLI 正忙，请稍后重试。"),
   };
   async function run(method: string, key?: string) {
     if (
       method === "unlink" &&
       !confirm(
-        "解除平台绑定并撤销本工作区的 Gateway Key？官方 Key 仍需在 Lumina 管理。",
+        tr(
+          "Disconnect and revoke this workspace’s Gateway keys? Manage the official key separately at Lumina.",
+          "解除平台绑定并撤销本工作区的 Gateway Key？官方 Key 仍需在 Lumina 管理。",
+        ),
       )
     )
       return;
@@ -1603,7 +1895,10 @@ function Connection() {
       method !== "refresh" &&
       d.connected &&
       !confirm(
-        "将替换当前工作区的 Lumina 连接。切换凭证后需重新签发 Gateway Key。继续？",
+        tr(
+          "Replace this workspace’s Lumina connection? You will need to issue new Gateway keys after switching credentials.",
+          "将替换当前工作区的 Lumina 连接。切换凭证后需重新签发 Gateway Key。继续？",
+        ),
       )
     )
       return;
@@ -1622,34 +1917,48 @@ function Connection() {
       wait(false);
     }
   }
-  if (!d) return <Empty>{error || "正在读取账号…"}</Empty>;
+  if (!d)
+    return <Empty>{error || tr("Loading account…", "正在读取账号…")}</Empty>;
   return (
     <>
       <Title
-        text="Lumina 账号绑定"
+        text={tr("Connect a Lumina account", "Lumina 账号绑定")}
         sub={
           live
-            ? "绑定自己的官方账号，使用该账号的模型权限和额度。"
-            : "Mock 工作区 · 使用模拟身份，无需真实 Key。"
+            ? tr(
+                "Connect your own account to use its models and credits.",
+                "绑定自己的官方账号，使用该账号的模型权限和额度。",
+              )
+            : tr(
+                "Mock workspace · Simulated identity, no real key needed.",
+                "Mock 工作区 · 使用模拟身份，无需真实 Key。",
+              )
         }
       />
       <section className="binding">
         <h2>
           <Network />
-          {d.connected ? d.display_name || "本机 CLI 账号" : "尚未绑定"}
+          {d.connected
+            ? (d.display_name === "Mock · 本地模拟"
+                ? tr("Mock · Local simulation", "Mock · 本地模拟")
+                : d.display_name) || tr("Local CLI account", "本机 CLI 账号")
+            : tr("Not connected", "尚未绑定")}
           <span className="push" />
           <Status value={d.connected ? "active" : "disabled"} />
         </h2>
         <p>
-          {me.username} · {d.system ? "本机默认连接" : "个人工作区"}
-          {d.refreshed_at ? " · " + date(d.refreshed_at) : ""}
+          {me.username} ·{" "}
+          {d.system
+            ? tr("Default local connection", "本机默认连接")
+            : tr("Personal workspace", "个人工作区")}
+          {d.refreshed_at ? " · " + date(tr, d.refreshed_at) : ""}
         </p>
         <div className="accountCounts">
           {[
-            ["可用额度", d.balance ?? "—"],
-            ["视频", d.counts.video || 0],
-            ["图片", d.counts.image || 0],
-            ["音频", d.counts.audio || 0],
+            [tr("Available credits", "可用额度"), d.balance ?? "—"],
+            [tr("Video", "视频"), d.counts.video || 0],
+            [tr("Image", "图片"), d.counts.image || 0],
+            [tr("Audio", "音频"), d.counts.audio || 0],
           ].map(([label, n]) => (
             <div key={label}>
               <small>{label}</small>
@@ -1659,23 +1968,26 @@ function Connection() {
         </div>
         {d.status && (
           <p role="status">
-            {statuses[d.status] || "连接未更新 · " + d.status}
+            {statuses[d.status] ||
+              tr("Connection not updated · ", "连接未更新 · ") + d.status}
           </p>
         )}
         <ErrorText text={err || error} />
         {d.connected && (
           <div className="actions">
             <Link to="/playground" className="primary">
-              进入 Playground <ArrowRight />
+              {tr("Open Playground", "进入 Playground")} <ArrowRight />
             </Link>
-            <Link to="/keys">创建 Gateway Key</Link>
+            <Link to="/keys">
+              {tr("Create Gateway Key", "创建 Gateway Key")}
+            </Link>
             {!d.system && (
               <>
                 <button disabled={pending} onClick={() => run("refresh")}>
-                  刷新额度和模型
+                  {tr("Refresh credits and models", "刷新额度和模型")}
                 </button>
                 <button disabled={pending} onClick={() => run("unlink")}>
-                  解绑
+                  {tr("Disconnect", "解绑")}
                 </button>
               </>
             )}
@@ -1684,9 +1996,12 @@ function Connection() {
       </section>
       {!live ? (
         <section className="binding">
-          <h2>本地体验</h2>
+          <h2>{tr("Try locally", "本地体验")}</h2>
           <p>
-            模拟连接只用于测试独立工作区、模型访问和密钥管理。请勿输入真实密钥。
+            {tr(
+              "Simulate workspace isolation, model access and key management. Do not enter real keys.",
+              "模拟连接只用于测试独立工作区、模型访问和密钥管理。请勿输入真实密钥。",
+            )}
           </p>
           {!d.connected && (
             <button
@@ -1694,23 +2009,30 @@ function Connection() {
               disabled={pending}
               onClick={() => run("mock")}
             >
-              连接模拟账号
+              {tr("Connect mock account", "连接模拟账号")}
             </button>
           )}
         </section>
       ) : (
         <div className="bindGrid">
           <section className="binding">
-            <small className="eyebrow">01 / 官方授权</small>
-            <h2>一键连接 Lumina</h2>
+            <small className="eyebrow">
+              {tr("01 / Official authorization", "01 / 官方授权")}
+            </small>
+            <h2>{tr("Connect to Lumina", "一键连接 Lumina")}</h2>
             {d.web ? (
               <>
                 <p>
-                  适用于浏览器和网关运行在同一台 Mac 上。点击后，官方 CLI
-                  将在本机默认浏览器中打开 Lumina。
+                  {tr(
+                    "Use this when your browser and gateway run on the same Mac. The official CLI opens Lumina in your default browser.",
+                    "适用于浏览器和网关运行在同一台 Mac 上。点击后，官方 CLI 将在本机默认浏览器中打开 Lumina。",
+                  )}
                 </p>
                 <p>
-                  核对官方账号并完成授权，返回本页等待自动验证。是否需要创建密钥由官方页面决定。
+                  {tr(
+                    "Verify the account and authorize access. Return here for automatic verification. Follow Lumina’s instructions if a key is required.",
+                    "核对官方账号并完成授权，返回本页等待自动验证。是否需要创建密钥由官方页面决定。",
+                  )}
                 </p>
                 <button
                   className="primary"
@@ -1718,20 +2040,29 @@ function Connection() {
                   onClick={() => run("web")}
                 >
                   <ArrowUpRight />
-                  一键连接 Lumina
+                  {tr("Connect to Lumina", "一键连接 Lumina")}
                 </button>
               </>
             ) : (
-              <p>当前环境不能使用本机授权回调，请使用手动绑定。</p>
+              <p>
+                {tr(
+                  "Local authorization callbacks are unavailable here. Connect manually.",
+                  "当前环境不能使用本机授权回调，请使用手动绑定。",
+                )}
+              </p>
             )}
             <p className="bindNote">
-              官方 Key 用于连接 Lumina。接入你的应用时，请在 API Keys 创建独立的
-              lg_ 密钥，按需限制模型和有效期。
+              {tr(
+                "An official key connects Lumina. For your application, issue a separate lg_ key under API Keys and restrict models and expiry.",
+                "官方 Key 用于连接 Lumina。接入你的应用时，请在 API Keys 创建独立的 lg_ 密钥，按需限制模型和有效期。",
+              )}
             </p>
           </section>
           <section className="binding">
-            <small className="eyebrow">02 / 手动绑定</small>
-            <h2>使用 Lumina 官方 Key</h2>
+            <small className="eyebrow">
+              {tr("02 / Manual connection", "02 / 手动绑定")}
+            </small>
+            <h2>{tr("Use an official Lumina key", "使用 Lumina 官方 Key")}</h2>
             <ol>
               <li>
                 <a
@@ -1739,18 +2070,31 @@ function Connection() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  获取 Lumina API Key <ArrowUpRight />
+                  {tr("Get Lumina API Key", "获取 Lumina API Key")}{" "}
+                  <ArrowUpRight />
                 </a>
-                ，登录自己的 Lumina 账号。
+                {tr(
+                  " and sign in to your Lumina account.",
+                  "，登录自己的 Lumina 账号。",
+                )}
               </li>
               <li>
-                在 API Key Management 点击 Create
-                key，命名并确认。已有可用密钥也可以直接复制。
+                {tr(
+                  "In API Key Management, select Create key, enter a name and confirm. You can also copy a valid existing key.",
+                  "在 API Key Management 点击 Create key，命名并确认。已有可用密钥也可以直接复制。",
+                )}
               </li>
-              <li>复制完整官方 Key，粘贴到下方，点击「验证并绑定」。</li>
               <li>
-                等待账号、额度和模型同步完成，再进入 Playground 或创建 Gateway
-                Key。
+                {tr(
+                  "Paste the full official key below and select Verify and connect.",
+                  "复制完整官方 Key，粘贴到下方，点击「验证并绑定」。",
+                )}
+              </li>
+              <li>
+                {tr(
+                  "Wait for identity, balance and models to sync. Then open Playground or create a Gateway key.",
+                  "等待账号、额度和模型同步完成，再进入 Playground 或创建 Gateway Key。",
+                )}
               </li>
             </ol>
             <form
@@ -1762,31 +2106,43 @@ function Connection() {
                 ).trim();
                 form.reset();
                 if (!key || key.startsWith("lg_")) {
-                  fail("请输入 Lumina 官方 Key，不能使用 lg_ 网关密钥。");
+                  fail(
+                    tr(
+                      "Enter an official Lumina key, not an lg_ gateway key.",
+                      "请输入 Lumina 官方 Key，不能使用 lg_ 网关密钥。",
+                    ),
+                  );
                   return;
                 }
                 void run("key", key);
               }}
             >
               <label>
-                Lumina 官方 API Key
+                {tr("Official Lumina API Key", "Lumina 官方 API Key")}
                 <input
                   name="lumina"
                   type="password"
                   required
                   maxLength={512}
                   autoComplete="off"
-                  placeholder="粘贴官方 Key，非 lg_…"
+                  placeholder={tr(
+                    "Paste the official key, not lg_…",
+                    "粘贴官方 Key，非 lg_…",
+                  )}
                   disabled={pending}
                 />
               </label>
               <small>
-                由本机网关交给官方 CLI
-                验证，凭证加密存储。不会在页面回显，也不会发起生成。
+                {tr(
+                  "The gateway verifies your key via the official CLI and stores it encrypted. It will not display the key or submit a generation.",
+                  "由本机网关交给官方 CLI 验证，凭证加密存储。不会在页面回显，也不会发起生成。",
+                )}
               </small>
               <button className="primary full" disabled={pending}>
                 <LockKeyhole />
-                {pending ? "正在连接…" : "验证并绑定"}
+                {pending
+                  ? tr("Connecting…", "正在连接…")
+                  : tr("Verify and connect", "验证并绑定")}
               </button>
             </form>
           </section>
@@ -1821,7 +2177,8 @@ function Keys() {
     }
   }
   async function revoke(id: string) {
-    if (!confirm("Revoke this key permanently?")) return;
+    if (!confirm(tr("Revoke this key permanently?", "永久撤销此密钥？")))
+      return;
     try {
       await api("/admin/keys/" + id, "DELETE");
       keys.reload();
@@ -1834,9 +2191,12 @@ function Keys() {
       <Title
         text={tr("API Keys", "API 密钥")}
         sub={
-          "API 写入" +
-          (me.api_writes ? "已开启" : "已关闭") +
-          " · 选择模型、每分钟请求数和有效期，完整密钥只显示一次。"
+          tr("API writes · ", "API 写入 · ") +
+          (me.api_writes ? tr("Enabled", "已开启") : tr("Disabled", "已关闭")) +
+          tr(
+            " · Select models, requests per minute and expiry. The full key is shown only once.",
+            " · 选择模型、每分钟请求数和有效期，完整密钥只显示一次。",
+          )
         }
       >
         <Dialog.Root
@@ -1849,41 +2209,51 @@ function Keys() {
         >
           <Dialog.Trigger className="primary" disabled={!models.data?.length}>
             <Plus />
-            Create key
+            {tr("Create key", "创建密钥")}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className="shade" />
             <Dialog.Content className="modal">
-              <Dialog.Close aria-label="Close" className="close">
+              <Dialog.Close aria-label={tr("Close", "关闭")} className="close">
                 <X />
               </Dialog.Close>
               <Dialog.Title>
-                {token ? "Save your key" : "Create API key"}
+                {token
+                  ? tr("Save your key", "保存密钥")
+                  : tr("Create API key", "创建 API 密钥")}
               </Dialog.Title>
               <Dialog.Description>
                 {token
-                  ? "The complete key is shown only once."
-                  : "Choose the allowed models and expiration."}
+                  ? tr(
+                      "The complete key is shown only once.",
+                      "完整密钥仅显示一次。",
+                    )
+                  : tr(
+                      "Choose the allowed models and expiration.",
+                      "选择可用模型和有效期。",
+                    )}
               </Dialog.Description>
               {token ? (
                 <>
                   <Code value={token} />
-                  <Dialog.Close className="primary">Done</Dialog.Close>
+                  <Dialog.Close className="primary">
+                    {tr("Done", "完成")}
+                  </Dialog.Close>
                 </>
               ) : (
                 <form onSubmit={create}>
                   <label>
-                    Key name
+                    {tr("Key name", "密钥名称")}
                     <input
                       name="name"
                       maxLength={60}
                       required
-                      placeholder="My integration"
+                      placeholder={tr("My integration", "我的应用")}
                     />
                   </label>
                   <div className="inputs">
                     <label>
-                      Requests / min
+                      {tr("Requests / min", "每分钟请求数")}
                       <input
                         name="rpm"
                         type="number"
@@ -1893,7 +2263,7 @@ function Keys() {
                       />
                     </label>
                     <label>
-                      Days
+                      {tr("Days", "有效天数")}
                       <input
                         name="days"
                         type="number"
@@ -1917,7 +2287,9 @@ function Keys() {
                     ))}
                   </div>
                   <ErrorText text={error} />
-                  <button className="primary full">Issue key</button>
+                  <button className="primary full">
+                    {tr("Issue key", "签发密钥")}
+                  </button>
                 </form>
               )}
             </Dialog.Content>
@@ -1927,28 +2299,31 @@ function Keys() {
       {models.data && !models.data.length && (
         <section>
           <Link to="/connection">
-            请先绑定 Lumina 账号，等待模型同步后再签发密钥 →
+            {tr(
+              "Connect Lumina and wait for model sync before issuing a key →",
+              "请先绑定 Lumina 账号，等待模型同步后再签发密钥 →",
+            )}
           </Link>
         </section>
       )}
       <ErrorText text={keys.error || error} />
       <section>
         {!keys.data?.length ? (
-          <Empty>No API keys yet</Empty>
+          <Empty>{tr("No API keys yet", "暂无 API 密钥")}</Empty>
         ) : (
           <div className="scroll">
             <table>
               <thead>
                 <tr>
                   {[
-                    "Name",
-                    "Prefix",
+                    tr("Name", "名称"),
+                    tr("Prefix", "前缀"),
                     "Models",
-                    "RPM",
-                    "Requests",
-                    "Last used",
-                    "Expires",
-                    "Status",
+                    tr("RPM", "每分钟请求"),
+                    tr("Requests", "请求数"),
+                    tr("Last used", "上次使用"),
+                    tr("Expires", "到期时间"),
+                    tr("Status", "状态"),
                     "",
                   ].map((k) => (
                     <th key={k}>{k}</th>
@@ -1966,8 +2341,8 @@ function Keys() {
                     <td>{k.models.join(", ")}</td>
                     <td>{k.rpm}</td>
                     <td>{k.requests}</td>
-                    <td>{date(k.last_used)}</td>
-                    <td>{date(k.expires_at)}</td>
+                    <td>{date(tr, k.last_used)}</td>
+                    <td>{date(tr, k.expires_at)}</td>
                     <td>
                       <Status
                         value={
@@ -1983,7 +2358,9 @@ function Keys() {
                     </td>
                     <td>
                       {!k.revoked && (
-                        <button onClick={() => revoke(k.id)}>Revoke</button>
+                        <button onClick={() => revoke(k.id)}>
+                          {tr("Revoke", "撤销")}
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -2003,11 +2380,14 @@ function Providers() {
     <>
       <Title
         text={tr("Providers", "服务提供方")}
-        sub="Single provider per deployment. Credentials stay on the host."
+        sub={tr(
+          "Single provider per deployment. Credentials stay on the host.",
+          "每个部署使用一个服务提供方，凭证保存在部署主机上。",
+        )}
       >
         <button onClick={reload}>
           <RefreshCw />
-          Refresh
+          {tr("Refresh", "刷新")}
         </button>
       </Title>
       <ErrorText text={error} />
@@ -2015,7 +2395,7 @@ function Providers() {
         <Health provider={data} />
         {data && (
           <section>
-            <h2>Runtime limits</h2>
+            <h2>{tr("Runtime limits", "运行限制")}</h2>
             {Object.entries({
               version: data.version,
               "active tasks": data.active_limit,
@@ -2024,12 +2404,12 @@ function Providers() {
               ...data.capabilities,
             }).map(([k, v]) => (
               <div key={k} className="row">
-                <span>{pretty(k)}</span>
-                <b>{String(v)}</b>
+                <span>{pretty(tr, k)}</span>
+                <b>{k === "role" ? pretty(tr, String(v)) : String(v)}</b>
               </div>
             ))}
             <Link to="/models">
-              Inspect synced models <ArrowRight />
+              {tr("Inspect synced models", "查看已同步模型")} <ArrowRight />
             </Link>
           </section>
         )}
@@ -2045,16 +2425,19 @@ function Usage() {
     <>
       <Title
         text={tr("Usage", "用量")}
-        sub="Generation outcomes by key and resolution."
+        sub={tr(
+          "Generation outcomes by key and resolution.",
+          "按密钥和分辨率查看生成结果。",
+        )}
       >
         <select
-          aria-label="Usage range"
+          aria-label={tr("Usage range", "统计周期")}
           value={days}
           onChange={(e) => set(e.target.value)}
         >
           {[7, 14, 30].map((n) => (
             <option value={n} key={n}>
-              Last {n} days
+              {tr("Last", "最近")} {n} {tr("days", "天")}
             </option>
           ))}
         </select>
@@ -2064,20 +2447,22 @@ function Usage() {
         <>
           <Chart data={u.data.series} />
           <section>
-            <h2>{u.data.total} tasks</h2>
+            <h2>
+              {u.data.total} {tr("tasks", "个任务")}
+            </h2>
             <div className="scroll">
               <table>
                 <thead>
                   <tr>
                     {[
-                      "Key",
-                      "Resolution",
-                      "Tasks",
-                      "Success",
-                      "Failed",
-                      "Avg. time",
-                      "Est. credits",
-                      "Actual",
+                      tr("Key", "密钥"),
+                      tr("Resolution", "分辨率"),
+                      tr("Tasks", "任务"),
+                      tr("Success", "成功"),
+                      tr("Failed", "失败"),
+                      tr("Avg. time", "平均耗时"),
+                      tr("Est. credits", "预估额度"),
+                      tr("Actual", "实际额度"),
                     ].map((k) => (
                       <th key={k}>{k}</th>
                     ))}
@@ -2101,7 +2486,12 @@ function Usage() {
                 </tbody>
               </table>
             </div>
-            <p>— indicates unavailable usage data.</p>
+            <p>
+              {tr(
+                "— indicates unavailable usage data.",
+                "— 表示暂无用量数据。",
+              )}
+            </p>
           </section>
         </>
       )}
@@ -2116,11 +2506,17 @@ function Logs() {
     <>
       <Title
         text={tr("Logs", "日志")}
-        sub="Latest 100 matching audit events."
+        sub={tr(
+          "Latest 100 matching audit events.",
+          "最近 100 条符合条件的审计记录。",
+        )}
       />
       <section>
         <input
-          placeholder="Filter action, task ID or request ID"
+          placeholder={tr(
+            "Filter action, task ID or request ID",
+            "筛选操作、任务 ID 或请求 ID",
+          )}
           value={q}
           onChange={(e) => set(e.target.value)}
         />
@@ -2130,16 +2526,16 @@ function Logs() {
             <table>
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Request ID</th>
+                  <th>{tr("Time", "时间")}</th>
+                  <th>{tr("Action", "操作")}</th>
+                  <th>{tr("Target", "目标")}</th>
+                  <th>{tr("Request ID", "请求 ID")}</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.data.map((l: any, i: number) => (
                   <tr key={i}>
-                    <td>{date(l.created_at)}</td>
+                    <td>{date(tr, l.created_at)}</td>
                     <td>{l.action}</td>
                     <td className="mono">
                       {/^(vid|img|aud)_/.test(l.target) ? (
@@ -2186,15 +2582,18 @@ function Settings() {
     <>
       <Title
         text={tr("Settings", "设置")}
-        sub="Manage this workspace and local storage."
+        sub={tr(
+          "Manage this workspace and local storage.",
+          "管理当前工作区和本地存储。",
+        )}
       />
       {me.tenant_id === "local" && <Deployment refresh={refresh} />}
       <div className="work">
         <section>
-          <h2>Tenant policy</h2>
+          <h2>{tr("Tenant policy", "工作区策略")}</h2>
           <form onSubmit={save}>
             <label>
-              Requests per minute
+              {tr("Requests per minute", "每分钟请求数")}
               <input
                 name="rpm"
                 type="number"
@@ -2204,7 +2603,7 @@ function Settings() {
               />
             </label>
             <label>
-              Active task limit
+              {tr("Active task limit", "执行中任务上限")}
               <input
                 name="active_limit"
                 type="number"
@@ -2214,7 +2613,7 @@ function Settings() {
               />
             </label>
             <label>
-              Media retention (days)
+              {tr("Media retention (days)", "文件保留天数")}
               <input
                 name="retention"
                 type="number"
@@ -2224,25 +2623,30 @@ function Settings() {
               />
             </label>
             <p>
-              Expired files are removed automatically. Lowering this value also
-              affects existing files.
+              {tr(
+                "Expired files are removed automatically. Lowering this value also affects existing files.",
+                "过期文件会自动删除。缩短保留期也会影响已有文件。",
+              )}
             </p>
-            <button className="primary">Save changes</button> {msg}
+            <button className="primary">
+              {tr("Save changes", "保存更改")}
+            </button>{" "}
+            {localMessage(tr, msg)}
           </form>
         </section>
         <section>
-          <h2>Workspace</h2>
+          <h2>{tr("Workspace", "工作区")}</h2>
           {Object.entries({
             username: me.username,
             role: me.role,
             tenant: me.tenant_id,
-            storage: "Private local files",
+            storage: tr("Private local files", "本地私有文件"),
             "available disk": (p.data?.free_gib ?? "…") + " GiB",
             endpoint: me.base,
           }).map(([k, v]) => (
             <div className="row" key={k}>
-              <span>{pretty(k)}</span>
-              <b>{String(v)}</b>
+              <span>{pretty(tr, k)}</span>
+              <b>{k === "role" ? pretty(tr, String(v)) : String(v)}</b>
             </div>
           ))}
         </section>
@@ -2302,10 +2706,12 @@ console.log(await (await fetch('${base}/'+t.id,{headers})).json())`),
         </a>
       </Title>
       <section>
-        <h2>Authentication</h2>
+        <h2>{tr("Authentication", "身份验证")}</h2>
         <p>
-          Set LUMINA_KEY in your local environment. Pass the key as a Bearer
-          token. Never embed it in browser code.
+          {tr(
+            "Set LUMINA_KEY in your local environment. Pass the key as a Bearer token. Never embed it in browser code.",
+            "在本机环境变量中设置 LUMINA_KEY，以 Bearer 令牌发送。切勿将密钥嵌入浏览器代码。",
+          )}
         </p>
         <div className="actions">
           {Object.keys(examples).map((k) => (
@@ -2319,31 +2725,45 @@ console.log(await (await fetch('${base}/'+t.id,{headers})).json())`),
           ))}
         </div>
         <Code value={examples[tab]} />
-        <p>Use Python with httpx or Node.js 22 with ES modules.</p>
+        <p>
+          {tr(
+            "Use Python with httpx or Node.js 22 with ES modules.",
+            "使用安装了 httpx 的 Python 或支持 ES 模块的 Node.js 22。",
+          )}
+        </p>
       </section>
       <CatalogDocs />
       <section>
-        <h2>Video workflow</h2>
+        <h2>{tr("Video workflow", "视频生成流程")}</h2>
         <p>
-          GET /v1/models returns aliases and options. POST /v1/assets with a
-          multipart file field named file. Use its id in reference_assets for
-          image-to-video.
+          {tr(
+            "GET /v1/models returns aliases and options. POST /v1/assets with a multipart file field named file. Use its id in reference_assets for image-to-video.",
+            "GET /v1/models 返回别名与选项。用 POST /v1/assets 的 multipart 字段 file 上传文件，图生视频时将返回的 ID 填入 reference_assets。",
+          )}
         </p>
         <p>
-          POST /v1/videos/generations returns 202. Reuse the same
-          Idempotency-Key for the same request. Live requests require an
-          approved quote in X-Approval. Poll GET {route}/{"{id}"} and fetch
-          output.url within five minutes.
+          {tr(
+            "POST /v1/videos/generations returns 202. Reuse the same Idempotency-Key for the same request. Live requests require an approved quote in X-Approval. Poll GET",
+            "POST /v1/videos/generations 返回 202。同一请求重试时复用 Idempotency-Key。真实请求需在 X-Approval 中提供已确认的报价凭证。轮询 GET",
+          )}{" "}
+          {route}/{"{id}"}{" "}
+          {tr(
+            "and fetch output.url within five minutes.",
+            "并在五分钟内获取 output.url。",
+          )}
         </p>
-        <h3>Error codes</h3>
+        <h3>{tr("Error codes", "错误码")}</h3>
         <p>
-          401 invalid credentials · 403 denied · 409 conflict · 413 oversized
-          request · 422 unsupported input · 429 rate limit (see Retry-After) ·
-          503 dependency unavailable.
+          {tr(
+            "401 invalid credentials · 403 denied · 409 conflict · 413 oversized request · 422 unsupported input · 429 rate limit (see Retry-After) · 503 dependency unavailable.",
+            "401 凭证无效 · 403 拒绝访问 · 409 冲突 · 413 请求过大 · 422 输入不支持 · 429 限流（见 Retry-After） · 503 依赖不可用",
+          )}
         </p>
         <p>
-          Never resubmit an unknown submission. Ask an administrator to
-          reconcile it.
+          {tr(
+            "Never resubmit an unknown submission. Ask an administrator to reconcile it.",
+            "提交状态未知时切勿重复提交，请管理员核对。",
+          )}
         </p>
       </section>
     </>
@@ -2351,6 +2771,8 @@ console.log(await (await fetch('${base}/'+t.id,{headers})).json())`),
 }
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <App />
+    <LocaleProvider>
+      <App />
+    </LocaleProvider>
   </BrowserRouter>,
 );

@@ -4,6 +4,10 @@
 
 Ask the operator for the Web URL, API base, environment and registration policy. Without a service, start a private Mock installation first.
 
+## Interface language
+
+Choose **Auto**, **简体中文** or **English** on the sign-in screen or in the console header. Auto follows the first supported browser language and falls back to English. This preference is saved for this site in the current browser and shared across same-origin tabs. Clear site data to reset it. The first upgrade defaults to Auto, so reselect any previous override. Switching keeps your session, form inputs, model IDs, parameter names and API payloads intact.
+
 ## Costs and permissions
 
 | Action | Mock | Live |
@@ -21,15 +25,15 @@ For a validation-only exercise avoid uploads, estimates and Generate. A model in
 
 ### Sign up and connect
 
-1. Sign in with your gateway account or choose **创建个人账号** (Create personal account). Use 3–48 characters for the username. Start with an English letter or digit. Subsequent characters may include dots, underscores or hyphens. Choose a unique 12–128 character password. If registration is disabled contact the administrator.
-2. Open **Lumina 账号** (Lumina account). In Mock choose **连接模拟账号** (Connect simulated account). Never enter real credentials in Mock.
-3. In Live, an eligible local Mac can use **一键连接 Lumina** (Connect Lumina) and authorize in the official browser. For remote installations select **获取 Lumina API Key** (Get a Lumina API Key), sign in to [official key management](https://ai.byteplus.com/lumina/en/keys), create or copy a key, then return to your trusted gateway. Paste it into the protected field and select **验证并绑定** (Verify and bind). The gateway cannot silently issue official keys.
-4. Wait for the synced status. Verify the identity, balance and model count. A dash means unavailable. Use **刷新额度和模型** (Refresh credits and models) if needed. Check official access before repeating a failed connection.
+1. Sign in with your gateway account or choose **Create personal account**. Use 3–48 characters for the username. Start with an English letter or digit. Subsequent characters may include dots, underscores or hyphens. Choose a unique 12–128 character password. If registration is disabled contact the administrator.
+2. Open **Lumina account**. In Mock choose **Connect mock account**. Never enter real credentials in Mock.
+3. In Live, an eligible local Mac can use **Connect to Lumina** and authorize in the official browser. For remote installations select **Get Lumina API Key**, sign in to [official key management](https://ai.byteplus.com/lumina/en/keys), create or copy a key, then return to your trusted gateway. Paste it into the protected field and select **Verify and connect**. The gateway cannot silently issue official keys.
+4. Wait for the synced status. Verify the identity, balance and model count. A dash means unavailable. Use **Refresh credits and models** if needed. Check official access before repeating a failed connection.
 5. Resolve pending jobs before changing accounts. Disconnecting revokes this workspace's Gateway keys. Revoke upstream keys separately. After a replacement, sync again and issue new application credentials.
 
 ### Playground and downloads
 
-Choose **Mock image**, t2i, enter a prompt, set count to 1–3 and click **本地校验** (Validate locally). Stop when validation reports that nothing was submitted. Mock audio uses t2a and text. Mock video supports text or an authorized reference image, resolution, aspect ratio and duration.
+Choose **Mock image**, t2i, enter a prompt, set count to 1–3 and click **Validate locally**. Stop when validation reports that nothing was submitted. Mock audio uses t2a and text. Mock video supports text or an authorized reference image, resolution, aspect ratio and duration.
 
 For a complete Mock trial check the environment indicator before choosing Generate. Mock produces MP4, PNG or WAV fixtures. For Live choose the current model version and mode. Respect required fields, voice/language compatibility and reference order. Stage media only with permission. Some per-second modes support validation only. For approved work, choose **Estimate & review**, check the account, inputs, scope, cost and available credits, then approve once or cancel. Parameter changes, expiration, drafts and final renders require separate review.
 

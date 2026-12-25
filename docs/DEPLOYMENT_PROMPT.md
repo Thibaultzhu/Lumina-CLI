@@ -52,7 +52,7 @@ ACCEPTANCE=检查健康和 OpenAPI，无密钥则跳过需认证的步骤
 外网开放、修改 DNS、正式证书、内网发布、启用远程自助注册、修改已有代理、安装系统信任、停机、升级或破坏性操作都先核实明确授权。未授权时不输入 PUBLIC 或 LAN，不改安全组，不用替代命令绕过。已启动项目可能继续自动续期或处理旧任务，先核对影响。默认不查询外部出口 IP。不要在未授权的情况下以另一种入口代替原目标发布。
 
 三、执行
-运行 make install，按参数逐项交互，看到确认摘要时核对实例名、模式、注册、URL 和授权。优先使用新后缀。本机或本地演练符合授权才输入 y。遇到已存在实例按 EXISTING 执行，不删除数据或重建密钥。重跑默认复用镜像。若 DNS 不一致，报告缺失条件，用户修复后 r 重查。已有代理模式只生成并说明 nginx.locations，未经批准不应用。遇到失败先检查实例状态及配置是否已保存，再同名重试，不批量重置环境。
+运行 LUMINA_LANG=zh make install，必要时可在任意提示处输入 /zh 切回中文。语言切换不代表授权。按参数逐项交互，看到确认摘要时核对实例名、模式、注册、URL 和授权。优先使用新后缀。本机或本地演练符合授权才输入 y。遇到已存在实例按 EXISTING 执行，不删除数据或重建密钥。重跑默认复用镜像。若 DNS 不一致，报告缺失条件，用户修复后 r 重查。已有代理模式只生成并说明 nginx.locations，未经批准不应用。遇到失败先检查实例状态及配置是否已保存，再同名重试，不批量重置环境。
 
 四、验证
 使用目标 STACK_PROJECT 和 STACK_MODE 调用 bash scripts/stack.sh ps。核对 web、数据库、Redis、API、dispatch、submit、poll、asset，按模式检查 edge。读取 /health、/ready、/runtime.js、/swagger 和 /openapi.json。检查实际 API Base URL、路径前缀、模型示例、CORS 和 Cookie，远程链接不得回指用户本机。演练模式用向导打印的 --resolve 与 --cacert，不使用 -k。仅在已有授权和安全凭证通道下访问 /v1/models、动态模型文档和 POST /v1/generations/validate，确认 valid=true 且 submitted=false。不要擅自创建密钥和任务。缺少凭证则列为未测。检查现有结果时不要显示完整签名 URL。

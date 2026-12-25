@@ -64,19 +64,19 @@ test("schema editors build typed, quoted examples without sending requests", asy
 }) => {
   const unexpected = await open(page, [image]);
   await page.getByText("View schema").click();
-  await expect(page.getByText("默认值　1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Default　1", { exact: true })).toBeVisible();
   const prompt = "蓝色的船 ' $HOME\n云";
   await page.getByLabel("prompt", { exact: true }).fill(prompt);
   await page.getByLabel("count").fill("3");
   await page.getByLabel("seed").selectOption("0");
-  await page.getByText("查看请求示例 →").click();
+  await page.getByText("View request example →").click();
   const pre = page.locator("pre");
   await expect(pre).toContainText("/v1/generations/validate");
   await expect(pre).toContainText("'\\''");
-  await page.getByLabel("示例格式").selectOption("生成 cURL");
+  await page.getByLabel("Example format").selectOption("生成 cURL");
   await expect(pre).toContainText("/v1/images/generations");
   await expect(pre).toContainText("X-Approval");
-  await page.getByLabel("示例格式").selectOption("JSON");
+  await page.getByLabel("Example format").selectOption("JSON");
   expect(JSON.parse(await pre.innerText())).toEqual({
     model: model.id,
     schema_version: model.version,
@@ -87,14 +87,14 @@ test("schema editors build typed, quoted examples without sending requests", asy
   expect(JSON.parse(await pre.innerText())).toEqual(image.schema);
   await page.getByText("Parameters", { exact: true }).click();
   await expect(page.getByLabel("prompt", { exact: true })).toHaveValue(prompt);
-  await page.getByLabel("生成模式").selectOption("i2i");
-  await page.getByText("Request Example").click();
+  await page.getByLabel("Generation mode").selectOption("i2i");
+  await page.getByText("Request Example", { exact: true }).click();
   await expect(page.getByRole("status")).toContainText("img");
   await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(0);
   await page.getByText("Parameters", { exact: true }).click();
   await page.getByLabel("img", { exact: true }).fill("ast_A, ast_B");
-  await page.getByText("Request Example").click();
-  await page.getByLabel("示例格式").selectOption("JSON");
+  await page.getByText("Request Example", { exact: true }).click();
+  await page.getByLabel("Example format").selectOption("JSON");
   expect(JSON.parse(await pre.innerText()).model_parameters).toEqual({
     img: ["ast_A", "ast_B"],
   });
@@ -120,8 +120,8 @@ test("legacy Mock video and narrow screens", async ({ page }) => {
   ]);
   await page.getByText("View schema").click();
   await page.getByLabel("duration").selectOption("5");
-  await page.getByText("Request Example").click();
-  await page.getByLabel("示例格式").selectOption("JSON");
+  await page.getByText("Request Example", { exact: true }).click();
+  await page.getByLabel("Example format").selectOption("JSON");
   const data = JSON.parse(await page.locator("pre").innerText());
   expect(data.duration).toEqual(5);
   expect(data).not.toHaveProperty("model_parameters");
@@ -143,11 +143,11 @@ test("local normalized snapshot · all model modes", async ({
     const box = page.locator(".schema-box").nth(idx);
     await box.locator("summary").click();
     for (const [mode, b] of Object.entries<any>(m.schema.branches)) {
-      await box.getByLabel("生成模式").selectOption(mode);
+      await box.getByLabel("Generation mode").selectOption(mode);
       await expect(box.locator(".schema-param")).toHaveCount(
         Object.keys(b.fields).length,
       );
-      await expect(box.getByText(/模型参数 ·/)).toHaveCount(0);
+      await expect(box.getByText(/Model parameter ·/)).toHaveCount(0);
       for (const [k, f] of Object.entries<any>(b.fields)) {
         const input = box.getByLabel(k, { exact: true });
         if (f.asset && b.required.includes(k))
@@ -157,13 +157,19 @@ test("local normalized snapshot · all model modes", async ({
         if (k === "voice_id") await input.selectOption({ index: 1 });
         if (k === "draft_parent") await input.fill("vid_example");
       }
-      await box.getByText("Request Example").click();
+      await box.getByText("Request Example", { exact: true }).click();
       if (!b.reason) {
         await expect(box.locator(".code"), m.name + " " + mode).toBeVisible({
           timeout: 2500,
         });
-        await box.getByLabel("示例格式").selectOption("JSON");
+        await box.getByLabel("Example format").selectOption("JSON");
         const data = JSON.parse(await box.locator("pre").innerText());
+        // Locale changes must never alter any request field, including user text.
+        const language = page.locator(".language-picker select");
+        await language.selectOption("zh");
+        await expect(box.getByLabel("示例格式")).toHaveValue("JSON");
+        expect(JSON.parse(await box.locator("pre").innerText())).toEqual(data);
+        await language.selectOption("en");
         examples.push(data);
         expect(data.mode).toBe(mode);
         expect(data.schema_version).toBe(m.version);

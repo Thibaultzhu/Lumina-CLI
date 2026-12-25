@@ -54,7 +54,9 @@ cd Lumina-CLI
 make install
 ```
 
-The installer prompts are in Chinese. For a new private demo enter **demo → 1 → 1 → 1 → 8080 → y**, one answer per prompt. Choose a different free port if prompted. This starts Mock on loopback, with registration disabled. Sign in as `admin` at the printed URL. Read the initial password privately from `.local/stacks/lumina-demo/admin`. No Lumina account, GPU or manual environment edits are needed.
+Choose **Auto**, **简体中文** or **English** on the sign-in screen or in the console header. Auto follows the first supported browser language and falls back to English. The wizard follows the system locale. At any prompt, enter `/en`, `/zh` or `/auto` on its own line to switch languages and repeat that question.
+
+For a new private demo enter **demo → 1 → 1 → 1 → 8080 → y**, one answer per prompt. Choose a different free port if prompted. This starts Mock on loopback, with registration disabled. Sign in as `admin` at the printed URL. Read the initial password privately from `.local/stacks/lumina-demo/admin`. No Lumina account, GPU or manual environment edits are needed.
 
 For self-registration, choose **2** at the registration prompt. See the [English installer walkthrough](docs/en/DEPLOYMENT.md) for all five network options, safe reruns, backups and troubleshooting. The older `make stack` command creates a separate loopback Mock project.
 
