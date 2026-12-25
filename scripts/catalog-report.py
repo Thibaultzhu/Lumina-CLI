@@ -34,6 +34,8 @@ stores = {k: "ba/fixture-" + k for k in assets}
 report = [
     "# Lumina 账号模型覆盖矩阵",
     "",
+    "**简体中文** · [English](en/MODEL_COVERAGE.md)",
+    "",
     "从本机当前 Live 快照生成。每个条目按目录 ID 计数，同名不同 ID 分列。Schema 版本用于钉住网关请求。标准、草稿和定稿分别列出，定稿只校验本地父任务占位字段。以下检查使用合成素材元数据和目录中的音色选项，不调用上游。真实结果仅见历史两条 Mini 视频。",
     "",
 ]

@@ -155,3 +155,9 @@ Local MVP Complete。Live Integration Verified 限本机 Seedance 2.0 Mini 单�
 - PASSED 静态核对 FastAPI 路由与接口索引。51 项方法、路径和身份分类一致，包含 GET 30、POST 13、PATCH 6、DELETE 2。身份分类检查覆盖类型依赖及平台、会话、签名特例。
 - PASSED README 与架构文档共 5 张 Mermaid 图通过本地 Chrome 明暗主题渲染检查。README、架构、接口索引与协议文档中的 60 个相对链接及锚点检查通过。
 - NOT RUN 本次仅改文档，未逐个发起 HTTP 请求，未上传、估算或生成。
+
+## 双语文档专项
+
+- PASSED 核对两种语言的 51 个方法与路径、45 条模型 ID、分支、版本及快照，部署提示词各有 11 个文本块。两份首页、两份主提示词和七组指南中的 163 处相对链接及锚点可解析。英文文档 15 个 Bash、zsh、Python、Node.js 示例通过语法检查。
+- PASSED 本地 Chrome + Mermaid 11 离线渲染中英文首页和架构文档各 5 张图，明暗主题共 20 次。
+- NOT RUN 本轮未执行示例请求、安装、Mock 或 Live 生成，未申请证书或上传素材。文档中的既有验证结果沿用原记录。

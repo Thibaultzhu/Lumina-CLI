@@ -1,5 +1,9 @@
 # Lumina API Gateway
 
+**简体中文** · [English](README.en.md)
+
+[部署提示词](docs/DEPLOYMENT_PROMPT.md) · [Deployment prompts](docs/en/DEPLOYMENT_PROMPT.md) · [开发主提示词](Lumina_API_Gateway_Codex_Master_Prompt.md) · [Development prompt](Lumina_API_Gateway_Codex_Master_Prompt.en.md)
+
 通过一套 REST API 和网页控制台接入视频、图片、音频模型。每位用户绑定自己的 Lumina 账号，给应用签发独立的 Gateway API Key。网关负责权限、用量、异步任务和结果交付。
 
 ## 系统架构

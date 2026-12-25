@@ -1,5 +1,7 @@
 # Gateway API v1
 
+**简体中文** · [English](en/API_CONTRACT.md)
+
 [按方法、路径和角色查询全部接口](ROUTES.md) · [查看业务流程与任务状态](ARCHITECTURE.md)
 
 ## 0.5 公开地址与同步

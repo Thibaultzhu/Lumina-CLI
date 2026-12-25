@@ -1,5 +1,7 @@
 # 给 AI 助手的 Lumina 部署提示词
 
+**简体中文** · [English](en/DEPLOYMENT_PROMPT.md)
+
 先阅读[独立部署手册](DEPLOYMENT.md)，部署后参照[使用手册](USER_MANUAL.md)。在有项目和 Docker 权限的终端型 AI 助手中使用。复制「主提示词」，将参数表中选好的值放在开头，再按需追加场景或排障提示词。无需提供密码和 Key。
 
 ## 参数表
@@ -89,7 +91,7 @@ ENTRY=4，示例 WEB=https://app.example.org、API=https://api.example.org/gatew
 ### 新客户完整验收（仅限明确批准的独立 Mock）
 
 ```text
-完整验收必须在独立的新克隆和新实例执行。先确认已获私有仓库读取权限，记录远端 main 的 SHA、系统和工具版本、工作树状态，保留首次安装结果。不要复用其他实例的配置、数据、密钥、虚拟环境或浏览器会话。允许使用本机 Docker 引擎和公共镜像缓存，说明是否完全冷启动。
+完整验收必须在独立的新克隆和新实例执行。先确认能读取目标仓库，私有副本需事先获得授权，记录远端 main 的 SHA、系统和工具版本、工作树状态，保留首次安装结果。不要复用其他实例的配置、数据、密钥、虚拟环境或浏览器会话。允许使用本机 Docker 引擎和公共镜像缓存，说明是否完全冷启动。
 选择 ENTRY=5、PROVIDER=1、REGISTRATION=2 和独立后缀。按部署手册第 5 种入口验证证书与回环端口。等安装完成再读取证书路径。检查 Node.js 22、npm 和 Google Chrome，在全新目录执行 npm --prefix frontend ci --no-audit --no-fund。需要人工体验可用 node frontend/acceptance.mjs rehearsal --open，替换为实际后缀。
 只有用户明确允许创建模拟账号、临时 Key 及模拟任务时，才执行 node frontend/acceptance.mjs rehearsal --mock。若同时批准停止及重启本测试实例，用 --mock-restart 替换 --mock。核对权限拒绝、任务下载、撤销状态和重启持久化。若未获准，停在无消耗检查，报告未测。遇到错误记录阶段，禁止输出密码、Key 和签名链接。记录测试账号及任务保留情况，按授权停止测试实例，保留卷。不得用此流程操作 Live。分别报告本机模拟、真实 Linux、正式证书及官方验证的范围。
 ```

@@ -1,5 +1,7 @@
 # Lumina API Gateway 架构与业务流程
 
+**简体中文** · [English](en/ARCHITECTURE.md)
+
 [首页总览](../README.md#系统架构) · [全部 HTTP 接口](ROUTES.md) · [API 协议](API_CONTRACT.md) · [权限管理](WRITE_CONTROL.md) · [部署手册](DEPLOYMENT.md)
 
 网关采用模块化 FastAPI 应用和独立 Worker。客户应用只持有 Gateway API Key。用户在工作区绑定官方账号，网关按这个工作区的权限、模型快照和凭证执行任务。一个部署实例使用 Mock 或 Lumina 其中一种 Provider。

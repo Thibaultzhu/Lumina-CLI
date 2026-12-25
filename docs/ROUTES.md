@@ -1,5 +1,7 @@
 # HTTP 接口与业务规则索引
 
+**简体中文** · [English](en/ROUTES.md)
+
 [系统架构](ARCHITECTURE.md) · [API 参数与示例](API_CONTRACT.md) · [权限策略](WRITE_CONTROL.md) · [路由源码](../backend/app/api.py)
 
 以下按 HTTP 方法与路径列出 FastAPI 显式注册的 51 个操作，包含探针、文档和签名下载。路径相对于部署的 API Base URL。大括号内为路径参数。运行时字段以部署实例的 `/openapi.json` 和当前模型定义为准。前端 SPA 页面、自动处理的跨域预检不计入。

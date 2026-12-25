@@ -1,5 +1,7 @@
 # Lumina 独立部署手册
 
+**简体中文** · [English](en/DEPLOYMENT.md)
+
 本手册从空目录开始。已有服务请先看「重跑、升级和恢复」。使用方法见[用户手册](USER_MANUAL.md)，需要 AI 帮忙时复制[部署提示词](DEPLOYMENT_PROMPT.md)。
 
 ## 第一步　准备环境

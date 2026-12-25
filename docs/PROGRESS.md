@@ -74,3 +74,7 @@
 
 - PASSED 首页增加架构总览，补充[模型同步、审批、任务交付和故障恢复](ARCHITECTURE.md)，新增[HTTP 接口索引](ROUTES.md)。
 - PASSED 校正调度器检查周期与模型刷新周期的区别，区分 Mac 开发进程和 Compose 部署。
+
+## GitHub 双语文档
+
+- PASSED 保留中文默认首页和中文开发主提示词原文，新增 [English README](../README.en.md)、[英文部署提示词](en/DEPLOYMENT_PROMPT.md) 和 [英文开发主提示词](../Lumina_API_Gateway_Codex_Master_Prompt.en.md)。英文路径覆盖安装、使用、架构、接口和模型矩阵。矩阵生成器保留语言切换入口。

@@ -1,5 +1,7 @@
 # Lumina API Gateway 使用手册
 
+**简体中文** · [English](en/USER_MANUAL.md)
+
 第一次使用请先向部署者确认控制台地址、API Base URL、环境和注册状态。还没有服务时，按[安装手册](DEPLOYMENT.md)启动 Mock。需要 AI 协助时使用[部署提示词](DEPLOYMENT_PROMPT.md)。
 
 ## 先判断哪些操作会消耗额度
